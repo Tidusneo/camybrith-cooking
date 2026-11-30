@@ -22,6 +22,9 @@ class ToqueApp : Application() {
     val machine: MachineClient by lazy { MachineClient(this) }
     val recipes: RecipeRepo by lazy { RecipeRepo(this) }
     val homeAssistant: HomeAssistant by lazy { HomeAssistant(this) }
+
+    /** Recette guidée affichée et son étape (pour MQTT) ; null hors de l'écran de recette. */
+    @Volatile var cooking: Pair<app.toque.core.recipes.Recipe, Int>? = null
     /** Dernière anomalie du compilateur repérée (vide si aucune) : affichée par l'interface. */
     @Volatile var compilerProblem = ""
     val compilerWatch: CompilerWatch by lazy { CompilerWatch(log) { what -> compilerProblem = what; compilerListener?.invoke(what) } }

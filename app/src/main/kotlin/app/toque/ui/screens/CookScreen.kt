@@ -36,14 +36,15 @@ import app.toque.ui.WeighSession
  * eux partent ensemble, en un seul programme : la machine passe de l'un à l'autre sans arrêter
  * la lame (sauf changement de sens). La progression est mémorisée (reprise après coupure).
  */
-class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : Screen(a) {
+class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a) {
     override val title = recipe.title
     override val section = Section.RECIPES
     /** Aucun programme ne tourne : la recette attend la personne (pesée, geste, étape à lancer). */
     override val cookWaiting: Boolean get() = !a.snapshot.busy
     override val subtitle: String
         get() = if (recipe.steps.isEmpty()) "" else tr("Étape %d sur %d", index + 1, recipe.steps.size)
-    private var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
+    var index = startStep.coerceIn(0, maxOf(0, recipe.steps.size - 1))
+        private set
     private val reviewed = HashSet<Int>()
     private val done = HashSet<Int>()
     private var launchedStep = -1
@@ -119,6 +120,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
         index = i
         a.prefs.guidedRecipe = recipe.id
         a.prefs.guidedStep = index
+        a.app.cooking = recipe to index
         render()
     }
 

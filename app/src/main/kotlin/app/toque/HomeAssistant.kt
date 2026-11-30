@@ -6,6 +6,8 @@ import app.toque.core.i18n.tr
 import app.toque.core.machine.Snapshot
 import app.toque.core.mqtt.MiniMqtt
 import app.toque.core.mqtt.RobotStatus
+import app.toque.core.recipes.Recipe
+import app.toque.recipes.Photos
 
 /**
  * Publication de l'état du robot vers Home Assistant, en MQTT. Lecture seule : Camybrith ne
@@ -50,6 +52,25 @@ class HomeAssistant(private val app: ToqueApp) {
         main.post { listener?.invoke(s) }
     }
 
+    /** Recette affichée, sinon la recette guidée en attente de reprise. */
+    private fun activeRecipe(): Pair<Recipe, Int>? {
+        app.cooking?.let { return it }
+        val id = app.prefs.guidedRecipe
+        if (id.isBlank()) return null
+        if (cachedGuided?.id != id) cachedGuided = try { app.recipes.get(id) } catch (_: Exception) { null }
+        val r = cachedGuided ?: return null
+        return r to app.prefs.guidedStep.coerceIn(0, maxOf(0, r.steps.size - 1))
+    }
+
+    private var cachedGuided: Recipe? = null
+
+    private fun photo(r: Recipe): String? = try {
+        app.recipes.imageFile(r.image)?.let { Photos.base64Jpeg(it, 400) }
+    } catch (e: Exception) {
+        app.log.write("mqtt", "photo illisible : ${e.message}")
+        null
+    }
+
     private fun run(host: String, port: Int, user: String, password: String, base: String) {
         val me = Thread.currentThread()
         var wait = 5_000L
@@ -67,8 +88,22 @@ class HomeAssistant(private val app: ToqueApp) {
                 var lastPing = System.currentTimeMillis()
                 while (worker === me) {
                     latest?.let { s ->
-                        for ((k, v) in RobotStatus.values(s)) if (sent[k] != v) { m.publish("$base/$k", v); sent[k] = v }
+                        for ((k, v) in RobotStatus.values(s)) if (sent[k] != v) {
+                            m.publish("$base/$k", v); sent[k] = v
+                        }
                     }
+                    val open = activeRecipe()
+                    val active = open?.let { (r, i) ->
+                        val step = r.steps.getOrNull(i)
+                        RobotStatus.ActiveRecipe(r.title, i, r.steps.size, step?.text?.ifBlank { step.machine?.summary ?: "" } ?: "")
+                    }
+                    for ((k, v) in RobotStatus.recipeValues(active, latest)) if (sent[k] != v) { m.publish("$base/$k", v); sent[k] = v }
+                    val photoKey = open?.first?.let { it.id + "|" + it.image } ?: ""
+                    if (sent["recipe_image"] != photoKey) {
+                        m.publish("$base/recipe_image", open?.first?.let { photo(it) } ?: "")
+                        sent["recipe_image"] = photoKey
+                    }
+
                     if (System.currentTimeMillis() - lastPing > m.keepAliveSec * 500L) { m.ping(); lastPing = System.currentTimeMillis() }
                     Thread.sleep(1_000)
                 }

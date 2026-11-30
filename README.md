@@ -92,7 +92,7 @@ assistant et lui demander de te guider pas à pas.
 ## Home Assistant
 
 Camybrith peut envoyer l'état du robot à Home Assistant par MQTT (état, programme, température,
-poids, temps restant, couvercle, alerte), avec la découverte automatique des capteurs. En lecture
+poids, temps restant, couvercle, alerte, recette guidée avec sa photo et son étape), avec la découverte automatique des capteurs. En lecture
 seule : rien ne peut démarrer le robot à distance. Voir [docs/HOME-ASSISTANT.md](docs/HOME-ASSISTANT.md).
 
 ## Sécurité de la cuisson

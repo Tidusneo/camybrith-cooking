@@ -87,12 +87,43 @@ class MqttTest {
 
     @Test fun discoveryDescribesEverySensor() {
         val d = RobotStatus.discovery("camybrith", "1.4.0", "Monsieur Cuisine Smart")
-        assertEquals(9, d.size)
+        assertEquals(14, d.size)
         val lid = Json.parse(d.getValue("homeassistant/binary_sensor/camybrith_camybrith/lid/config")).obj()
         assertEquals("camybrith/lid", lid["state_topic"])
         assertEquals("opening", lid["device_class"])
         val w = Json.parse(d.getValue("homeassistant/sensor/camybrith_camybrith/weight/config")).obj()
         assertEquals("g", w["unit_of_measurement"])
         assertEquals("camybrith/availability", w["availability_topic"])
+    }
+
+    @Test fun recipeStateFollowsTheGuidedRecipe() {
+        val ready = Snapshot(link = LinkState.READY)
+        val r = RobotStatus.ActiveRecipe("Risotto", 2, 12, "Ajoutez  le\nriz")
+        val none = RobotStatus.recipeValues(null, ready)
+        assertEquals("none", none["recipe"])
+        assertEquals("none", none["recipe_state"])
+        assertEquals("none", none["recipe_step"])
+        assertEquals("none", none["recipe_step_text"])
+        val waiting = RobotStatus.recipeValues(r, ready)
+        assertEquals("Risotto", waiting["recipe"])
+        assertEquals("waiting", waiting["recipe_state"])
+        assertEquals("3/12", waiting["recipe_step"])
+        assertEquals("Ajoutez le riz", waiting["recipe_step_text"])
+        assertEquals("running", RobotStatus.recipeState(r, ready.copy(jobState = JobState.RUNNING.name)))
+        assertEquals("paused", RobotStatus.recipeState(r, ready.copy(jobState = JobState.PAUSED.name)))
+        assertEquals("waiting", RobotStatus.recipeState(r, null))
+        val long = RobotStatus.recipeValues(r.copy(title = "x".repeat(400)), ready)
+        assertEquals(RobotStatus.MAX_STATE, long.getValue("recipe").length)
+    }
+
+    @Test fun recipePhotoIsAnImageEntity() {
+        val d = RobotStatus.discovery("camybrith", "1.5.0", "Monsieur Cuisine Smart")
+        val img = Json.parse(d.getValue("homeassistant/image/camybrith_camybrith/recipe_image/config")).obj()
+        assertEquals("camybrith/recipe_image", img["image_topic"])
+        assertEquals("b64", img["image_encoding"])
+        assertEquals("image/jpeg", img["content_type"])
+        assertEquals(null, img["state_topic"])
+        val state = Json.parse(d.getValue("homeassistant/sensor/camybrith_camybrith/recipe_state/config")).obj()
+        assertEquals("camybrith/recipe_state", state["state_topic"])
     }
 }

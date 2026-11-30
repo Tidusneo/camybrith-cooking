@@ -94,7 +94,7 @@ another assistant and ask it to guide you step by step.
 ## Home Assistant
 
 Camybrith can send the robot's state to Home Assistant over MQTT (status, program, temperature,
-weight, time remaining, lid, alert), with automatic sensor discovery. Read only: nothing can start
+weight, time remaining, lid, alert, guided recipe with its photo and step), with automatic sensor discovery. Read only: nothing can start
 the robot remotely. See [docs/HOME-ASSISTANT.en.md](docs/HOME-ASSISTANT.en.md).
 
 ## Cooking safety

@@ -2,6 +2,17 @@
 
 🇫🇷 Français, puis 🇬🇧 English.
 
+## 1.5.0
+
+* **La recette guidée part aussi vers Home Assistant** : titre, photo (400 px de haut au plus,
+  entité image), étape en cours (« 3/12 ») avec son texte, et état : en cours, en pause, ou en
+  attente d'une action de ta part. Voir [docs/HOME-ASSISTANT.md](docs/HOME-ASSISTANT.md).
+
+🇬🇧
+* **The guided recipe is sent to Home Assistant too**: title, photo (at most 400 px high, image
+  entity), current step ("3/12") with its text, and state: running, paused, or waiting for you.
+  See [docs/HOME-ASSISTANT.en.md](docs/HOME-ASSISTANT.en.md).
+
 ## 1.4.1
 
 * **Mise à jour depuis le robot plus fiable** : après l'installation, le robot redémarre tout seul

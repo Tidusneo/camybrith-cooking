@@ -30,9 +30,17 @@ All under `camybrith/` (can be changed in the settings), retained by the broker:
 | `remaining` | time remaining, in seconds |
 | `lid` | `ON` lid open, `OFF` closed |
 | `fault` | current alert message, or `none` |
+| `recipe` | title of the guided recipe, or `none` |
+| `recipe_state` | `none` (no recipe), `running` (step in progress), `paused` (paused), `waiting` (waiting for you: ingredient to add, step to start…) |
+| `recipe_step` | shown step, for example `3/12`, or `none` |
+| `recipe_step_text` | step text (at most 255 characters), or `none` |
+| `recipe_image` | recipe photo as JPEG (at most 400 px high), base64 encoded; empty with no recipe or no photo. `image` entity in Home Assistant |
 
 Values are sent at most once per second, only when they change. Sending runs while the app is
 open on the robot.
+
+The guided recipe is the one on screen or, otherwise, the one waiting to be resumed from the home
+screen.
 
 ## Example automation
 
