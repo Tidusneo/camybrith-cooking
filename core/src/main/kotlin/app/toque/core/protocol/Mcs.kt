@@ -159,10 +159,20 @@ class McsTelemetry(
     /** Poids en grammes si l'unité est 0 (seul cas connu), sinon null. */
     val weightGrams: Double?
         get() = if (weightUnit != 0) null else weightRaw / Math.pow(10.0, weightDecimals.toDouble())
+
+    /**
+     * Vrai si le poids décodé est dans une plage réaliste. Des trames parasites (mauvais alignement,
+     * ou un autre opcode lu avec la disposition 0801) donnent parfois des poids d'un instant à
+     * plusieurs centaines de milliers de grammes : à ignorer pour ne pas réveiller l'écran, fausser
+     * une pesée ou l'envoi MQTT (signalé par ShonoxyX, issue #2).
+     */
+    val weightPlausible: Boolean
+        get() = weightGrams?.let { it in -1_000.0..10_000.0 } ?: false
 }
 
 object Mcs {
     const val DEVICE_PATH = "/dev/ttyMT1"
+    const val DEVICE_PATH_ALLWINNER = "/dev/ttyS2"
     const val BAUD_RATE = 9600
 
     const val HEADER = 0xAA

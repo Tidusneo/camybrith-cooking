@@ -65,6 +65,8 @@ class MainActivity : Activity() {
     /** Le geste qui réveille l'écran ne doit pas aussi appuyer sur un bouton. */
     private var swallowGesture = false
     private var lastWeightG = Int.MIN_VALUE
+    /** Poids en attente de confirmation : un changement ne réveille qu'après deux lectures d'accord. */
+    private var pendingWeightG = Int.MIN_VALUE
     private var lastLidOpen: Boolean? = null
     private val sleepCheck = object : Runnable {
         override fun run() {
@@ -124,6 +126,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (preparing) return super.dispatchTouchEvent(ev)
         if (sleeping && ev.actionMasked == MotionEvent.ACTION_DOWN) {
             wakeScreen()
             swallowGesture = true
@@ -147,9 +150,16 @@ class MainActivity : Activity() {
     val machine get() = app.machine
     val snapshot: Snapshot get() = app.machine.snapshot
 
+    /** Vrai pendant la compilation de l'appli (voir CompileGuard) : écran d'attente seulement. */
+    private var preparing = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         app = ToqueApp.of(this)
+        if (app.prepare(this)) {
+            preparing = true
+            return
+        }
         val dm = resources.displayMetrics
         Ui.init(dm.widthPixels, dm.heightPixels)
         Ui.loadFonts(this)
@@ -288,6 +298,7 @@ class MainActivity : Activity() {
     }
 
     override fun onStart() {
+        if (preparing) { super.onStart(); return }
         super.onStart()
         unsubscribe = app.machine.onSnapshot { s -> dispatchSnapshot(s) }
         unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
@@ -302,9 +313,28 @@ class MainActivity : Activity() {
     private fun dispatchSnapshot(s: Snapshot) {
         // Quelqu'un pèse, ouvre le couvercle, ou une cuisson tourne : ce n'est pas l'inactivité.
         // La balance bouge de quelques grammes au repos : seul un vrai ajout ou retrait compte.
-        val weighing = lastWeightG != Int.MIN_VALUE && kotlin.math.abs(s.weightG - lastWeightG) >= WAKE_WEIGHT_G
+        // Un changement n'est réel que confirmé par la lecture suivante : un pic d'un instant (trame
+        // parasite, issue #2) ne réveille jamais l'écran, même si sa valeur a l'air réaliste.
+        val w = s.weightG
+        var weighing = false
+        when {
+            lastWeightG == Int.MIN_VALUE -> lastWeightG = w
+            kotlin.math.abs(w - lastWeightG) >= WAKE_WEIGHT_G -> {
+                if (pendingWeightG != Int.MIN_VALUE && kotlin.math.abs(w - pendingWeightG) < WAKE_WEIGHT_G) {
+                    weighing = true
+                    lastWeightG = w
+                    pendingWeightG = Int.MIN_VALUE
+                } else {
+                    pendingWeightG = w // à confirmer par la lecture suivante
+                }
+            }
+            else -> {
+                // Retour près du poids de référence : le changement n'a pas tenu.
+                pendingWeightG = Int.MIN_VALUE
+                lastWeightG = w
+            }
+        }
         val lid = lastLidOpen != null && lastLidOpen != s.lidOpen
-        lastWeightG = s.weightG
         lastLidOpen = s.lidOpen
         when {
             s.busy -> wakeScreen("cuisson en cours")
@@ -319,14 +349,17 @@ class MainActivity : Activity() {
     }
 
     override fun onResume() {
+        if (preparing) { super.onResume(); return }
         super.onResume()
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)
         if (prefs.vendorSession) endVendorSession()
+        if (!app.machine.connected) app.machine.connect()
     }
 
     override fun onStop() {
+        if (preparing) { super.onStop(); return }
         unsubscribe?.invoke()
         unsubscribeEvents?.invoke()
         main.removeCallbacks(themeCheck)
@@ -337,6 +370,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (preparing) { super.onDestroy(); return }
         Ui.tapSound = {}
         sounds.release()
         super.onDestroy()
@@ -344,6 +378,7 @@ class MainActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (preparing) return
         if (hasFocus) immersive()
     }
 
@@ -431,6 +466,7 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
+        if (preparing) return
         if (overlay.visibility == View.VISIBLE) {
             closeOverlay()
             return
@@ -441,6 +477,7 @@ class MainActivity : Activity() {
     // ------------------------------------------------------------------ bouton rotatif
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (preparing) return super.dispatchKeyEvent(event)
         if (sleeping) {
             if (event.action == KeyEvent.ACTION_DOWN) wakeScreen("molette")
             return true
@@ -468,6 +505,7 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (preparing) return super.dispatchGenericMotionEvent(event)
         if (sleeping) {
             if (event.action == MotionEvent.ACTION_SCROLL) wakeScreen("molette")
             return true

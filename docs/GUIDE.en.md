@@ -62,6 +62,15 @@ These mistakes have already cost other people their robot. Read them again befor
 
 * A **Monsieur Cuisine Smart SKMS 1200 A1**. The guide was tested on a 2021 unit with Android 8.1
   and system version **V01.00.83** (June 2022).
+
+  > ⚠️ **Check your system version first** (Monsieur Cuisine app: menu, Réglages, À propos).
+  > Newer A1 units on **V01.00.95** (made late 2022 and after) have a locked boot: SP Flash Tool
+  > and mtkclient are refused, this guide's method doesn't work. The **SKMS 1200 C1** (Allwinner
+  > R818 board) has no known root method yet either.
+  >
+  > How to spot a locked unit: if SP Flash Tool stops at **STATUS_BROM_CMD_SEND_DA_FAIL**, or
+  > mtkclient at **DA_IMAGE_SIG_VERIFY_FAIL (0x2001)**, secure boot is on and you should stop there.
+  > No known software workaround (it would need the vendor's signing key).
 * A **Windows 10 or 11 PC** with about **6 GB of free space**. SP Flash Tool, the tool that reads
   and writes the robot's memory, only exists for Windows (and Linux).
 * A **USB-A male to USB-A male** cable, preferably **USB 2.0** (a few euros). Careful: many
@@ -151,7 +160,7 @@ window without changing anything on the PC.
 3. In the Ubuntu window, install the tools and get the project:
    ```
    sudo apt update && sudo apt install -y git e2fsprogs zip unzip curl python3-pil
-   git clone https://github.com/Tidusneo24150/camybrith-cooking ~/camybrith-cooking
+   git clone https://github.com/Tidusneo/camybrith-cooking ~/camybrith-cooking
    cd ~/camybrith-cooking
    ```
 
