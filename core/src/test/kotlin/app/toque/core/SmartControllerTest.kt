@@ -219,6 +219,42 @@ class SmartControllerTest {
         assertTrue(b.board.modelTemperature > 30)
     }
 
+    /** Préchauffage vapeur (identique à l'appli Monsieur Cuisine Smart) : 10 min, pause conservée, puis cuisson. */
+    @Test fun steamPreheatsTenMinutesThenStartsSteaming() {
+        val b = SmartBench().ready()
+        val v = b.c.startJob(Programs.steam(60_000, connectLevel(120), preheat = true))
+        assertTrue(v.message, v.ok)
+        b.step(3 * 60_000L)
+        assertTrue("en préchauffage", b.snap.preheating)
+        assertFalse("pas de waitingStop", b.snap.waitingStop)
+        assertEquals("minuteur cuisson figé", 0L, b.c.elapsedMs)
+        assertEquals("reste cuisson intact", 60_000L, b.snap.remainingMs)
+        assertEquals("compte à rebours trame 10 min", 600, b.last().seconds)
+        assertTrue("reste préchauffage ~7 min (${b.snap.preheatRemainingMs})", b.snap.preheatRemainingMs in 418_000L..422_000L)
+
+        // Pause pendant 30 s : le préchauffage ne doit pas avancer.
+        val remBeforePause = b.snap.preheatRemainingMs
+        assertTrue(b.c.pause().ok)
+        b.step(30_000)
+        assertEquals(JobState.PAUSED.name, b.snap.jobState)
+        assertTrue("toujours en préchauffage pendant la pause", b.snap.preheating)
+        assertEquals("temps préchauffage gelé", remBeforePause, b.snap.preheatRemainingMs)
+
+        // Reprise : compte à rebours trame ajusté au reste, puis fin de préchauffage -> PREHEAT_DONE -> cuisson 60 s.
+        assertTrue(b.c.resume().ok)
+        b.step(2_000)
+        assertTrue("reprise préchauffage (${b.last().seconds})", b.last().seconds in 418..422)
+        b.step(7 * 60_000L + 2_000)
+        assertFalse("préchauffage fini", b.snap.preheating)
+        assertTrue("évènement PREHEAT_DONE", b.events.any { it.type == EventType.PREHEAT_DONE })
+        assertEquals("compte à rebours cuisson", 60, b.last().seconds)
+        assertTrue("minuteur cuisson parti", b.c.elapsedMs > 0)
+
+        b.step(65_000)
+        assertEquals(JobState.FINISHED.name, b.snap.jobState)
+        assertEquals("", b.snap.faultCode)
+    }
+
     /** Malaxer « pâte molle » de l'appli d'origine : 15 s vitesse 4 en sens inverse puis sens normal. */
     @Test fun kneadStartsLikeTheOriginalApp() {
         val b = SmartBench().ready()

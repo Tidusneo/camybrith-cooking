@@ -724,5 +724,18 @@
   "Collez l'adresse d'une page de recette : le robot récupère le titre, les ingrédients et les étapes.": "Fügen Sie die Adresse einer Rezeptseite ein: Das Gerät holt Titel, Zutaten und Schritte.",
   "Réglages convertis automatiquement pour les recettes écrites pour le Thermomix (Cookomix, Yummix…). Pour les autres recettes, la conversion est partielle : choisissez vous-même les réglages du robot.": "Für Rezepte, die für den Thermomix geschrieben sind (Cookomix, Yummix…), werden die Einstellungen automatisch umgewandelt. Bei anderen Rezepten ist die Umwandlung unvollständig: Wählen Sie die Geräteeinstellungen selbst.",
   "Éditeur": "Editor",
-  "Fichiers Thermomix": "Thermomix-Dateien"
+  "Fichiers Thermomix": "Thermomix-Dateien",
+  "%s · préchauffage %s": "%s · Vorheizen %s",
+  "%s · préchauffage…": "%s · Vorheizen…",
+  "Préchauffage · %s": "Vorheizen · %s",
+  "Préchauffage vers %d °C…": "Vorheizen auf %d °C…",
+  "Préchauffage…": "Vorheizen…",
+  "Préchauffage… reste %s": "Vorheizen… noch %s",
+  "Prêt pour la cuisson vapeur": "Bereit zum Dampfgaren",
+  "Le préchauffage est terminé, prêt pour la cuisson vapeur.": "Vorheizen ist abgeschlossen, bereit zum Dampfgaren",
+  "Préchauffage terminé": "Vorheizen abgeschlossen",
+  "Préchauffer d'abord ?": "Erst vorheizen?",
+  "Voulez-vous d'abord préchauffer votre bol ?": "Möchtest du deinen Mixbehälter erst vorheizen?",
+  "Oui, préchauffer": "Ja, bitte vorheizen",
+  "Non, sans préchauffer": "Nein, ohne vorheizen starten"
 }

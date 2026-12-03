@@ -60,6 +60,10 @@ data class JobSpec(
     val smartProgram: String = "",
     /** Température exacte du programme du Smart (°C), 0 sinon. */
     val exactTemperatureC: Int = 0,
+    /** Préchauffage avant de lancer le minuteur (vapeur sur choix, sous-vide automatique). */
+    val preheat: Boolean = false,
+    /** Durée fixe du préchauffage (ms), 0 pour un préchauffage jusqu'à la température cible. */
+    val preheatDurationMs: Long = 0L,
 )
 
 /** Raison précise d'un refus, affichable telle quelle. */
@@ -220,16 +224,25 @@ object Programs {
         cyclic = true,
     )
 
+    /** Préchauffage vapeur : 10 min à 120 °C (comme l'appli Monsieur Cuisine Smart). */
+    const val STEAM_PREHEAT_MS = 10 * 60_000L
+
     /**
      * Vapeur à 120 °C. Vitesse 0 : la lame ne tourne pas (l'appli d'origine la faisait parfois
      * tourner en vapeur, ce que beaucoup d'utilisateurs signalent).
      */
-    fun steam(durationMs: Long = 20 * 60_000L, temperatureLevel: Int = TemperatureTable.current.levelFor(120)) = JobSpec(
+    fun steam(
+        durationMs: Long = 20 * 60_000L,
+        temperatureLevel: Int = TemperatureTable.current.levelFor(120),
+        preheat: Boolean = false,
+    ) = JobSpec(
         kind = JobKind.STEAM,
         label = JobKind.STEAM.label,
         phases = listOf(Phase(Setting(Operation.STEAM, 0, temperatureLevel, CW), durationMs)),
         totalMs = durationMs,
         cyclic = false,
+        preheat = preheat,
+        preheatDurationMs = if (preheat) STEAM_PREHEAT_MS else 0L,
     )
 
     /**

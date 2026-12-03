@@ -220,8 +220,8 @@ class SmartController(private val clock: Clock, var config: SmartConfig = SmartC
         /** Programme propre au Smart (mixer, mijoter, sous-vide…), null pour un travail classique. */
         val program: SmartProgram? = SmartProgram.of(spec.smartProgram)
         var motion: SmartMotion? = null
-        var preheating = program?.preheat == true
-        var preheatSince = now
+        var preheating = shouldPreheat(spec, program)
+        var preheatElapsed = 0L
 
         val phase: Phase get() = spec.phases[phaseIndex]
         val active: Boolean get() = state == JobState.STARTING || state == JobState.RUNNING || state == JobState.PAUSED
@@ -747,6 +747,16 @@ class SmartController(private val clock: Clock, var config: SmartConfig = SmartC
                     runProgram(j, p, dt, now)
                     return
                 }
+                if (j.preheating) {
+                    j.preheatElapsed += dt
+                    if (j.preheatElapsed >= j.spec.preheatDurationMs) {
+                        j.preheating = false
+                        diag("préchauffage terminé après ${j.preheatElapsed / 1000} s")
+                        startRun(j, now)
+                        emit(EventType.PREHEAT_DONE, j.spec.label)
+                    }
+                    return
+                }
                 j.totalElapsed += dt
                 j.phaseElapsed += dt
                 if (j.totalElapsed >= j.spec.totalMs) {
@@ -786,11 +796,28 @@ class SmartController(private val clock: Clock, var config: SmartConfig = SmartC
         // toute une marche continue (saisir garde 60 s pendant ses cycles). La base ne la décompte
         // pas dans ses réponses ; c'est notre minuteur qui envoie l'arrêt.
         val cap = if (j.program != null) Mcs.MAX_TIMER_SECONDS else Mcs.MAX_MANUAL_SECONDS
-        if (j.preheating) j.runSeconds = PREHEAT_COUNTDOWN_S
-        else if (!keepCountdown || j.runSeconds <= 0)
+        if (j.preheating) {
+            j.runSeconds = if (j.spec.preheatDurationMs > 0L) {
+                val preRem = (j.spec.preheatDurationMs - j.preheatElapsed).coerceAtLeast(0L)
+                ((preRem + 999) / 1000).toInt().coerceIn(1, cap)
+            } else {
+                PREHEAT_COUNTDOWN_S
+            }
+        } else if (!keepCountdown || j.runSeconds <= 0) {
             j.runSeconds = ((remaining + 999) / 1000).toInt().coerceIn(1, cap)
+        }
         j.awaitingRun = now
         j.runAcksAtStart = runAcks
+    }
+
+    /** Détermine si un travail doit démarrer par une phase de préchauffage (vapeur choisie ou sous-vide à froid). */
+    private fun shouldPreheat(spec: JobSpec, program: SmartProgram?): Boolean {
+        if (program?.preheat == true) {
+            val target = TemperatureTable.SMART.celsius(TemperatureTable.SMART.levelAtMost(spec.exactTemperatureC))
+            val actual = latest?.actualTemperature ?: 0
+            return !(actual >= 37 && actual >= target)
+        }
+        return spec.preheat && spec.preheatDurationMs > 0L
     }
 
     /**
@@ -801,13 +828,15 @@ class SmartController(private val clock: Clock, var config: SmartConfig = SmartC
      */
     private fun runProgram(j: ActiveJob, p: SmartProgram, dt: Long, now: Long) {
         if (j.preheating) {
+            j.preheatElapsed += dt
             val target = TemperatureTable.SMART.celsius(TemperatureTable.SMART.levelAtMost(j.spec.exactTemperatureC))
             val actual = latest?.actualTemperature ?: 0
-            if ((actual >= 37 && actual >= target) || now - j.preheatSince > PREHEAT_MAX_MS) {
+            val reached = latest?.temperatureHighBit == true || (actual >= 37 && actual >= target)
+            if (reached || j.preheatElapsed >= PREHEAT_MAX_MS) {
                 j.preheating = false
                 diag("préchauffage terminé à $actual °C")
                 startRun(j, now)
-                emit(EventType.PHASE_CHANGED, j.spec.label)
+                emit(EventType.PREHEAT_DONE, j.spec.label)
             }
             return
         }
@@ -844,7 +873,6 @@ class SmartController(private val clock: Clock, var config: SmartConfig = SmartC
                 return false
             }
             j.motion = p.motion(j.totalElapsed)
-            if (j.preheating && !j.everStarted) j.preheatSince = now
             startRun(j, now)
             return true
         }
@@ -984,10 +1012,14 @@ class SmartController(private val clock: Clock, var config: SmartConfig = SmartC
             elapsedMs = j?.totalElapsed ?: 0,
             totalMs = j?.spec?.totalMs ?: 0,
             remainingMs = if (j == null) 0 else (j.spec.totalMs - j.totalElapsed).coerceAtLeast(0),
-            waitingStop = j != null && (j.waitingStop != null || j.awaitingRun != null || (j.preheating && j.state == JobState.RUNNING) ||
+            waitingStop = j != null && (j.waitingStop != null || j.awaitingRun != null ||
                 j.state == JobState.STARTING || j.state == JobState.STOPPING),
+            preheating = j != null && j.preheating && !j.ended,
+            preheatRemainingMs = if (j != null && j.preheating && !j.ended && j.spec.preheatDurationMs > 0L)
+                (j.spec.preheatDurationMs - j.preheatElapsed).coerceAtLeast(0L) else 0L,
             jobSpeed = s?.speed ?: 0,
             jobTempLevel = s?.temperatureLevel ?: 0,
+            jobExactTempC = j?.spec?.exactTemperatureC ?: 0,
             jobReverse = s?.direction == Direction.COUNTER_CLOCKWISE,
             accessory = j?.spec?.accessory?.name ?: Accessory.BLADE.name,
             hotBlendConfirmed = j?.spec?.hotBlendConfirmed ?: false,

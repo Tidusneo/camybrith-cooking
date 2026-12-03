@@ -345,9 +345,17 @@ class MachineDock(private val a: MainActivity) : FrameLayout(a) {
             return
         }
         label.text = s.jobLabel
+        val targetC = if (s.jobExactTempC > 0) s.jobExactTempC else TemperatureTable.current.celsius(s.jobTempLevel)
         state.text = when (st) {
             JobState.STARTING -> if (s.elapsedMs == 0L) tr("Démarrage…") else tr("Reprise…")
-            JobState.RUNNING -> if (s.waitingStop) tr("Changement de sens…") else if (s.phaseCount > 1) tr("En cours · phase %d/%d", s.phaseIndex + 1, s.phaseCount) else tr("En cours")
+            JobState.RUNNING -> when {
+                s.preheating && s.preheatRemainingMs > 0L -> tr("Préchauffage · %s", Ui.clock(s.preheatRemainingMs))
+                s.preheating && targetC > 0 -> tr("Préchauffage vers %d °C…", targetC)
+                s.preheating -> tr("Préchauffage…")
+                s.waitingStop -> tr("Changement de sens…")
+                s.phaseCount > 1 -> tr("En cours · phase %d/%d", s.phaseIndex + 1, s.phaseCount)
+                else -> tr("En cours")
+            }
             JobState.STOPPING -> tr("Arrêt du moteur…")
             JobState.PAUSED -> when (s.pauseReason) {
                 "LID" -> tr("Pause : couvercle ouvert")
@@ -358,19 +366,20 @@ class MachineDock(private val a: MainActivity) : FrameLayout(a) {
             JobState.ABORTED -> s.endReason
             null -> ""
         }
-        state.setTextColor(when (st) {
-            JobState.PAUSED -> DOCK_WARN
-            JobState.FINISHED -> DOCK_OK
-            JobState.ABORTED -> DOCK_DANGER
+        state.setTextColor(when {
+            st == JobState.RUNNING && s.preheating -> DOCK_ACCENT
+            st == JobState.PAUSED -> DOCK_WARN
+            st == JobState.FINISHED -> DOCK_OK
+            st == JobState.ABORTED -> DOCK_DANGER
             else -> Ui.DOCK_TEXT2
         })
         time.text = if (st == JobState.FINISHED) "00:00" else Ui.clock(s.remainingMs)
         progress.progress = if (st == JobState.FINISHED) 1f else if (s.totalMs > 0) s.elapsedMs.toFloat() / s.totalMs else 0f
-        progress.color = if (s.jobTempLevel > 0) DOCK_ACCENT else DOCK_COOL
+        progress.color = if (s.jobTempLevel > 0 || s.jobExactTempC > 0) DOCK_ACCENT else DOCK_COOL
         Ui.chipText(speedChip).text = if (s.jobKind == "STEAM") tr("Vapeur") else tr("Vitesse %d", s.jobSpeed)
         Ui.chipIcon(speedChip)?.color = DOCK_COOL
-        tempChip.visibility = if (s.jobTempLevel > 0) View.VISIBLE else View.GONE
-        Ui.chipText(tempChip).text = "${TemperatureTable.current.celsius(s.jobTempLevel)} °C"
+        tempChip.visibility = if (targetC > 0) View.VISIBLE else View.GONE
+        Ui.chipText(tempChip).text = "$targetC °C"
         Ui.chipIcon(tempChip)?.color = DOCK_ACCENT
         dirChip.visibility = if (s.jobReverse && s.jobKind == "MANUAL") View.VISIBLE else View.GONE
         Ui.chipIcon(dirChip)?.color = DOCK_COOL

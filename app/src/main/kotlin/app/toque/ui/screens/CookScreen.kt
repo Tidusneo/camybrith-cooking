@@ -549,9 +549,13 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int) : 
             }
         }
         if (mine && ps != null) {
-            ps.setTextColor(Ui.TEXT2)
+            ps.setTextColor(if (s.preheating && s.state == JobState.RUNNING) Ui.ACCENT else Ui.TEXT2)
             ps.text = when (s.state) {
-                JobState.RUNNING, JobState.STARTING -> tr("En cours… reste %s", Ui.clock(s.remainingMs))
+                JobState.RUNNING, JobState.STARTING -> when {
+                    s.preheating && s.preheatRemainingMs > 0L -> tr("Préchauffage… reste %s", Ui.clock(s.preheatRemainingMs))
+                    s.preheating -> tr("Préchauffage…")
+                    else -> tr("En cours… reste %s", Ui.clock(s.remainingMs))
+                }
                 JobState.STOPPING -> tr("Arrêt du moteur…")
                 JobState.PAUSED -> tr("En pause")
                 JobState.FINISHED -> tr("Terminé")

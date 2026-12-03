@@ -2,6 +2,7 @@ package app.toque.core
 
 import app.toque.core.machine.Clock
 import app.toque.core.machine.ControllerConfig
+import app.toque.core.machine.EventType
 import app.toque.core.machine.JobState
 import app.toque.core.machine.MachineController
 import app.toque.core.machine.SafetyPolicy
@@ -79,15 +80,30 @@ class SmartProgramTest {
         b.step(30_000)
         assertEquals("pas de minuteur", 0L, b.c.elapsedMs)
         assertEquals("compte à rebours de préchauffage", 3600, b.last().seconds)
-        assertTrue("attente", b.snap.waitingStop)
+        assertTrue("préchauffage", b.snap.preheating)
+        assertFalse("pas de changement de sens", b.snap.waitingStop)
         // Le modèle monte d'environ 0,3 °C/s : 50 °C en un peu plus de 90 s depuis 22 °C.
         b.step(120_000)
+        assertFalse("préchauffage terminé", b.snap.preheating)
+        assertTrue("évènement PREHEAT_DONE", b.events.any { it.type == EventType.PREHEAT_DONE })
         assertTrue("minuteur ${b.c.elapsedMs} à ${b.board.modelTemperature}", b.c.elapsedMs > 0)
         assertTrue("compte à rebours ${b.last().seconds}", b.last().seconds in 540..600)
         b.step(10 * 60_000L)
         assertEquals(JobState.FINISHED.name, b.snap.jobState)
         assertEquals("", b.snap.faultCode)
         assertTrue("température ${b.board.modelTemperature}", b.board.modelTemperature in 48.0..51.0)
+    }
+
+    @Test fun sousVideSkipsPreheatWhenBowlIsAlreadyAtTargetTemperature() {
+        val b = SmartBench()
+        b.board.startTemperature = 60.0
+        b.board.reset()
+        b.ready()
+        assertTrue(b.c.startJob(SmartProgram.SOUS_VIDE.job(5 * 60_000L, 55)).ok)
+        b.step(2_000)
+        assertFalse("pas de préchauffage si bol déjà chaud", b.snap.preheating)
+        assertTrue("minuteur parti tout de suite", b.c.elapsedMs > 0)
+        assertEquals("compte à rebours direct", 300, b.last().seconds)
     }
 
     @Test fun cleaningChangesDirectionOnlyAfterAConfirmedStop() {

@@ -23,9 +23,11 @@ import app.toque.ToqueApp
 import app.toque.core.i18n.I18n
 import app.toque.core.i18n.tr
 import app.toque.core.machine.EventType
+import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.PauseReason
+import app.toque.core.machine.Programs
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.machine.Verdict
@@ -538,6 +540,18 @@ class MainActivity : Activity() {
         current?.onEvent(e)
         when (e.type) {
             EventType.JOB_STARTED -> sound(Sounds.Kind.START)
+            EventType.PREHEAT_DONE -> {
+                sound(Sounds.Kind.WEIGH_OK)
+                if (snapshot.kind == JobKind.STEAM) {
+                    infoDialog(
+                        tr("Prêt pour la cuisson vapeur"),
+                        tr("Le préchauffage est terminé, prêt pour la cuisson vapeur."),
+                        icon = Icon.Kind.STEAM,
+                    )
+                } else {
+                    toast(tr("Préchauffage terminé"), Ui.OK)
+                }
+            }
             EventType.JOB_FINISHED -> sound(Sounds.Kind.END)
             EventType.FAULT -> { sound(Sounds.Kind.ALERT); toast(e.message, Ui.DANGER) }
             EventType.LID_OPENED -> if (snapshot.busy || snapshot.state != null) toast(tr("Couvercle ouvert : pause"), Ui.WARN)
@@ -634,11 +648,66 @@ class MainActivity : Activity() {
         showOverlay(card, 620)
     }
 
+    /** Dialogue d'information (un seul bouton OK). */
+    fun infoDialog(title: String, message: String, ok: String = "OK", icon: Icon.Kind = Icon.Kind.STEAM) {
+        val card = Ui.vertical(this)
+        card.background = Ui.round(Ui.SURFACE, 26f)
+        card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(22))
+        val head = Ui.horizontal(this)
+        head.addView(Ui.badge(this, icon, Ui.ACCENT, Ui.ACCENT_SOFT, 44),
+            LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)).apply { rightMargin = Ui.u(14) })
+        head.addView(Ui.title(this, title, 25f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        card.addView(head)
+        card.addView(Ui.text(this, message, 17f, Ui.TEXT2).apply { setLineSpacing(0f, 1.22f) }, Ui.lp(t = 14, b = 22))
+        val row = Ui.horizontal(this, Gravity.END or Gravity.CENTER_VERTICAL)
+        row.addView(Ui.button(this, ok, Ui.Style.PRIMARY, Icon.Kind.CHECK, height = 52) { closeOverlay() })
+        card.addView(row)
+        showOverlay(card, 620)
+    }
+
+    /** Choix de préchauffage avant la cuisson vapeur (identique au Monsieur Cuisine Smart). */
+    private fun askSteamPreheat(spec: JobSpec, onHotConfirmed: () -> Unit, done: (Verdict) -> Unit) {
+        val card = Ui.vertical(this)
+        card.background = Ui.round(Ui.SURFACE, 26f)
+        card.setPadding(Ui.u(28), Ui.u(24), Ui.u(28), Ui.u(24))
+        val head = Ui.horizontal(this)
+        head.addView(Ui.badge(this, Icon.Kind.STEAM, Ui.ACCENT, Ui.ACCENT_SOFT, 44),
+            LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)).apply { rightMargin = Ui.u(14) })
+        head.addView(Ui.title(this, tr("Préchauffer d'abord ?"), 25f), LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        val close = FrameLayout(this)
+        close.background = Ui.pressable(Ui.round(Ui.SURFACE2, 21f), 21f)
+        close.addView(Icon(this, Icon.Kind.CLOSE, Ui.TEXT).apply { strokeWidth = 2.2f }, Ui.flp(Ui.u(18), Ui.u(18), Gravity.CENTER))
+        close.isClickable = true
+        close.contentDescription = tr("Fermer")
+        close.tap { closeOverlay() }
+        head.addView(close, LinearLayout.LayoutParams(Ui.u(42), Ui.u(42)))
+        card.addView(head)
+        card.addView(Ui.text(this, tr("Voulez-vous d'abord préchauffer votre bol ?"), 17f, Ui.TEXT2)
+            .apply { setLineSpacing(0f, 1.22f) }, Ui.lp(t = 14, b = 22))
+        card.addView(Ui.button(this, tr("Oui, préchauffer"), Ui.Style.PRIMARY, Icon.Kind.STEAM, height = 56, textSize = 18f) {
+            closeOverlay()
+            launchJob(spec.copy(preheat = true, preheatDurationMs = Programs.STEAM_PREHEAT_MS), onHotConfirmed, done)
+        }, Ui.lp(Ui.MATCH, Ui.WRAP))
+        card.addView(Ui.button(this, tr("Non, sans préchauffer"), Ui.Style.SECONDARY, Icon.Kind.PLAY, height = 56, textSize = 18f) {
+            closeOverlay()
+            launchJob(spec.copy(preheat = false, preheatDurationMs = 0L), onHotConfirmed, done)
+        }, Ui.lp(Ui.MATCH, Ui.WRAP, t = 12))
+        showOverlay(card, 600)
+    }
+
     /**
-     * Démarre un programme ; si le contenu est chaud, demande d'abord la confirmation
-     * de mixage (comme l'appli d'origine, mais avant tout mouvement).
+     * Démarre un programme ; pour la vapeur, demande d'abord s'il faut préchauffer (comme le
+     * Monsieur Cuisine Smart) ; si le contenu est chaud, demande la confirmation de mixage.
      */
     fun startJob(spec: JobSpec, onHotConfirmed: () -> Unit = {}, done: (Verdict) -> Unit = {}) {
+        if (spec.kind == JobKind.STEAM && spec.smartProgram.isEmpty() && !spec.preheat) {
+            askSteamPreheat(spec, onHotConfirmed, done)
+            return
+        }
+        launchJob(spec, onHotConfirmed, done)
+    }
+
+    private fun launchJob(spec: JobSpec, onHotConfirmed: () -> Unit, done: (Verdict) -> Unit) {
         machine.start(spec) { v ->
             if (!v.ok && v.has(SafetyPolicy.HOT_BLEND) && v.violations.size == 1) {
                 confirm(

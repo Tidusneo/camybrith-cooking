@@ -159,6 +159,9 @@ class MachineService : Service() {
     private fun updateNotification(s: Snapshot) {
         val text = when {
             s.hasFault -> tr("Alerte : %s", s.faultMessage)
+            s.state == JobState.RUNNING && s.preheating ->
+                if (s.preheatRemainingMs > 0L) tr("%s · préchauffage %s", s.jobLabel, formatClock(s.preheatRemainingMs))
+                else tr("%s · préchauffage…", s.jobLabel)
             s.state == JobState.RUNNING -> tr("%s · reste %s", s.jobLabel, formatClock(s.remainingMs))
             s.state == JobState.PAUSED -> tr("%s en pause", s.jobLabel)
             else -> s.link.label + if (s.transportName.isNotEmpty()) " · ${s.transportName}" else ""
