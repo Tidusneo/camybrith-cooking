@@ -2,6 +2,18 @@
 
 🇫🇷 Français, puis 🇬🇧 English.
 
+## 1.5.4
+
+### Préchauffage vapeur et sous-vide
+
+* La vapeur peut préchauffer 10 minutes avant de démarrer son minuteur. Le sous-vide affiche son préchauffage, le met en pause avec le programme et le saute si le bol est déjà à température.
+
+🇬🇧
+
+### Steam and sous-vide preheating
+
+* Steam can preheat for 10 minutes before its cooking timer starts. Sous-vide now shows preheating, pauses it with the program, and skips it when the bowl is already at target temperature.
+
 ## 1.5.3
 
 ### Molette plus fiable
