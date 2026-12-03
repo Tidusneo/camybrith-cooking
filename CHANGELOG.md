@@ -4,15 +4,19 @@
 
 ## 1.5.4
 
-### Préchauffage vapeur et sous-vide
+### Molette, vapeur et sous-vide
 
+* La molette filtre les crans parasites qui partent dans le sens inverse quand on tourne vite, sans perdre une vraie inversion rapide. Merci à @Silverquark (PR #11).
 * La vapeur peut préchauffer 10 minutes avant de démarrer son minuteur. Le sous-vide affiche son préchauffage, le met en pause avec le programme et le saute si le bol est déjà à température.
+* Merci à @Silverquark d'avoir signalé le problème du préchauffage vapeur et contribué aux corrections vapeur/sous-vide (PR #13).
 
 🇬🇧
 
-### Steam and sous-vide preheating
+### Knob, steam and sous-vide
 
+* Stray reverse steps are filtered when turning the knob quickly, while genuine fast reversals keep all their steps. Thanks to @Silverquark (PR #11).
 * Steam can preheat for 10 minutes before its cooking timer starts. Sous-vide now shows preheating, pauses it with the program, and skips it when the bowl is already at target temperature.
+* Thanks to @Silverquark for reporting the missing steam preheat behavior and contributing the steam/sous-vide fixes (PR #13).
 
 ## 1.5.3
 
