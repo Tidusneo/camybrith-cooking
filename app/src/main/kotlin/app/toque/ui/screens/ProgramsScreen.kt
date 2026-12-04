@@ -18,6 +18,7 @@ import app.toque.ui.ProgressLine
 import app.toque.ui.Screen
 import app.toque.ui.Section
 import app.toque.ui.Ui
+import app.toque.ui.accelerateOnHold
 import app.toque.ui.tap
 
 /** Programmes automatiques de l'appli d'origine : pétrir, vapeur, rissoler (+ Turbo). */
@@ -33,6 +34,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         val make: (Long) -> JobSpec,
     ) {
         lateinit var value: TextView
+        lateinit var finish: TextView
         lateinit var card: LinearLayout
         lateinit var start: View
     }
@@ -75,11 +77,17 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
             }
             card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
             val dur = Ui.horizontal(c)
-            dur.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 50) { selected = i; bump(p, -1) })
+            val minus = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 50) {}
+            accelerateOnHold(minus) { selected = i; bump(p, -1) }
+            dur.addView(minus)
             p.value = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
             dur.addView(p.value, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            dur.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 50) { selected = i; bump(p, 1) })
+            val plus = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 50) {}
+            accelerateOnHold(plus) { selected = i; bump(p, 1) }
+            dur.addView(plus)
             card.addView(dur, Ui.lp(t = 10))
+            p.finish = Ui.text(c, "", 13f, Ui.TEXT2).apply { gravity = Gravity.CENTER }
+            card.addView(p.finish, Ui.lp(Ui.MATCH, Ui.WRAP, t = 5))
             p.start = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 58, textSize = 19f) {
                 selected = i
                 a.startJob(p.make(p.seconds * 1000L))
@@ -115,10 +123,33 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     }
 
     private fun refresh() {
+        refreshEnds()
         for ((i, p) in progs.withIndex()) {
             p.value.text = Ui.duration(p.seconds)
             p.card.background = Ui.round(Ui.SURFACE, 24f, if (i == selected) Ui.ACCENT else Ui.SURFACE, 2.5f)
         }
+    }
+
+    /** Heure de fin de chaque programme, recalculée quand l'heure avance. */
+    private fun refreshEnds() {
+        for (p in progs) p.finish.text = tr("Fin vers %s", Ui.endClock(p.seconds))
+    }
+
+    private val clockTick = object : Runnable {
+        override fun run() {
+            refreshEnds()
+            view.postDelayed(this, 15_000)
+        }
+    }
+
+    override fun onShow() {
+        refreshEnds()
+        view.removeCallbacks(clockTick)
+        view.postDelayed(clockTick, 15_000)
+    }
+
+    override fun onHide() {
+        view.removeCallbacks(clockTick)
     }
 
     override fun onSnapshot(s: Snapshot) {

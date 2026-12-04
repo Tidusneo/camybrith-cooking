@@ -277,6 +277,53 @@ class TempRing(c: Context) : View(c) {
     }
 }
 
+/**
+ * Appui bref : une action au relâchement. Appui maintenu 2 s : l'action se répète alors toutes les
+ * 80 ms tant que le bouton reste enfoncé, pour parcourir rapidement les longues durées. Le bouton
+ * doit être créé avec une action de clic vide : c'est ce contrôle qui déclenche [action].
+ */
+fun accelerateOnHold(v: View, action: () -> Unit) {
+    var fast = false
+    val repeat = object : Runnable {
+        override fun run() {
+            if (!v.isPressed) { fast = false; return }
+            action()
+            v.postDelayed(this, 80)
+        }
+    }
+    val start = object : Runnable {
+        override fun run() {
+            if (!v.isPressed) return
+            fast = true
+            repeat.run()
+        }
+    }
+    v.setOnTouchListener { view, e ->
+        when (e.action) {
+            MotionEvent.ACTION_DOWN -> {
+                fast = false
+                view.removeCallbacks(start)
+                view.removeCallbacks(repeat)
+                view.postDelayed(start, 2_000)
+            }
+            MotionEvent.ACTION_UP -> {
+                view.removeCallbacks(start)
+                view.removeCallbacks(repeat)
+                val wasFast = fast
+                fast = false
+                val inside = e.x >= 0 && e.y >= 0 && e.x <= view.width && e.y <= view.height
+                if (!wasFast && inside) action()
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                view.removeCallbacks(start)
+                view.removeCallbacks(repeat)
+                fast = false
+            }
+        }
+        false
+    }
+}
+
 /** Bouton « maintenir pour Turbo ». */
 class HoldButton(c: Context, label: String, private val onDown: () -> Unit, private val onUp: () -> Unit) : LinearLayout(c) {
     private val text: TextView
