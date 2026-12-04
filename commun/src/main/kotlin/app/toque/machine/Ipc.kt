@@ -88,6 +88,8 @@ object Ipc {
         b.putLongArray("durations", j.phases.map { it.durationMs }.toLongArray())
         b.putString("smartProgram", j.smartProgram)
         b.putInt("exactTemperatureC", j.exactTemperatureC)
+        b.putBoolean("preheat", j.preheat)
+        b.putLong("preheatDurationMs", j.preheatDurationMs)
         return b
     }
 
@@ -114,6 +116,8 @@ object Ipc {
             hotBlendConfirmed = b.getBoolean("hot"),
             smartProgram = b.getString("smartProgram") ?: "",
             exactTemperatureC = b.getInt("exactTemperatureC"),
+            preheat = b.getBoolean("preheat"),
+            preheatDurationMs = b.getLong("preheatDurationMs"),
         )
     }
 

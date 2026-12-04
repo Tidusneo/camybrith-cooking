@@ -54,7 +54,7 @@ class Verdict private constructor(val ok: Boolean, val violations: List<Violatio
 }
 
 enum class EventType {
-    JOB_STARTED, JOB_PAUSED, JOB_RESUMED, PHASE_CHANGED, JOB_FINISHED, JOB_ABORTED,
+    JOB_STARTED, JOB_PAUSED, JOB_RESUMED, PHASE_CHANGED, PREHEAT_DONE, JOB_FINISHED, JOB_ABORTED,
     LID_OPENED, LID_CLOSED, FAULT, FAULT_CLEARED, LINK_CHANGED, TURBO_END,
 }
 
@@ -149,6 +149,8 @@ class MachineController(
         var pausedAt = 0L
         var endReason = ""
         var everStarted = false
+        var preheating = spec.preheat && spec.preheatDurationMs > 0L
+        var preheatElapsed = 0L
 
         val phase: Phase get() = spec.phases[phaseIndex]
         val active: Boolean get() = state == JobState.STARTING || state == JobState.RUNNING || state == JobState.PAUSED
@@ -501,7 +503,6 @@ class MachineController(
                 }
             }
             JobState.RUNNING -> {
-                j.totalElapsed += dt
                 val ws = j.waitingStop
                 if (ws != null) {
                     if (barrierMet(ws, now)) {
@@ -511,15 +512,31 @@ class MachineController(
                         raiseFault(FaultCode.STOP_TIMEOUT, tr("Le moteur ne s'arrête pas entre deux phases"))
                         return
                     }
-                } else {
-                    j.phaseElapsed += dt
+                    if (!j.preheating) {
+                        j.totalElapsed += dt
+                        if (j.totalElapsed >= j.spec.totalMs) {
+                            j.state = JobState.STOPPING
+                            j.barrier = Barrier(seq, now)
+                        }
+                    }
+                    return
                 }
+                if (j.preheating) {
+                    j.preheatElapsed += dt
+                    if (j.preheatElapsed >= j.spec.preheatDurationMs) {
+                        j.preheating = false
+                        emit(EventType.PREHEAT_DONE, j.spec.label)
+                    }
+                    return
+                }
+                j.totalElapsed += dt
+                j.phaseElapsed += dt
                 if (j.totalElapsed >= j.spec.totalMs) {
                     j.state = JobState.STOPPING
                     j.barrier = Barrier(seq, now)
                     return
                 }
-                if (ws == null && j.phaseElapsed >= j.phase.durationMs) advancePhase(j, now)
+                if (j.phaseElapsed >= j.phase.durationMs) advancePhase(j, now)
             }
             JobState.STOPPING -> {
                 val b = j.barrier ?: Barrier(seq, now).also { j.barrier = it }
@@ -660,8 +677,12 @@ class MachineController(
             totalMs = j?.spec?.totalMs ?: 0,
             remainingMs = remaining,
             waitingStop = j != null && (j.waitingStop != null || j.state == JobState.STARTING || j.state == JobState.STOPPING),
+            preheating = j != null && j.preheating && !j.ended,
+            preheatRemainingMs = if (j != null && j.preheating && !j.ended && j.spec.preheatDurationMs > 0L)
+                (j.spec.preheatDurationMs - j.preheatElapsed).coerceAtLeast(0L) else 0L,
             jobSpeed = s?.speed ?: 0,
             jobTempLevel = s?.temperatureLevel ?: 0,
+            jobExactTempC = j?.spec?.exactTemperatureC ?: 0,
             jobReverse = s?.direction == Direction.COUNTER_CLOCKWISE,
             accessory = j?.spec?.accessory?.name ?: Accessory.BLADE.name,
             hotBlendConfirmed = j?.spec?.hotBlendConfirmed ?: false,

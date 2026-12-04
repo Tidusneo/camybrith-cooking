@@ -99,13 +99,15 @@ class SmartSimBoard(private val clock: Clock) {
     private fun heating(): Boolean = function != Mcs.FN_STOP && function != Mcs.FN_TURBO && temperatureLevel > 0 &&
         errorCode == 0 && !lidOpen && bowlPresent
 
+    private fun heatingGoal(): Double = (if (exact > 0) exact else Mcs.celsiusForLevel(temperatureLevel)).toDouble()
+
     private fun advance() {
         val now = clock.nowMs()
         val dt = (now - lastMs).coerceIn(0, 1000) / 1000.0
         lastMs = now
         temp = if (heating()) {
             // Programmes à température exacte (mijoter, sous-vide…) : la base régule sur cette valeur.
-            val goal = (if (exact > 0) exact else Mcs.celsiusForLevel(temperatureLevel)).toDouble()
+            val goal = heatingGoal()
             if (temp < goal) minOf(goal, temp + 0.3 * dt) else maxOf(goal, temp - 0.02 * dt)
         } else maxOf(startTemperature.coerceAtMost(22.0), temp - 0.02 * dt)
     }
@@ -120,6 +122,7 @@ class SmartSimBoard(private val clock: Clock) {
         var state = 0
         if (lidOpen) state = state or 0x80
         if (!bowlPresent) state = state or 0x40
+        if (heating() && temp >= heatingGoal()) state = state or 0x20
         p[4] = state.toByte()
         p[7] = errorCode.toByte()
         p[8] = returnCode.toByte()

@@ -127,6 +127,7 @@
   "Cuire du riz": "Cocer arroz",
   "Cuisiner": "Cocinar",
   "Cuisson": "Cocción",
+  "Cuisson (menu)": "Cocción",
   "Cuisson lente. Remue 30 s toutes les 2 min 30 pendant 10 min, puis sans remuer.": "Cocción lenta. Remueve 30 s cada 2 min 30 durante 10 min, luego sin remover.",
   "Cuisson manuelle": "Cocción manual",
   "Dans le bol": "En el vaso",
@@ -723,5 +724,18 @@
   "Collez l'adresse d'une page de recette : le robot récupère le titre, les ingrédients et les étapes.": "Pegue la dirección de una página de receta: el robot obtiene el título, los ingredientes y los pasos.",
   "Réglages convertis automatiquement pour les recettes écrites pour le Thermomix (Cookomix, Yummix…). Pour les autres recettes, la conversion est partielle : choisissez vous-même les réglages du robot.": "Los ajustes se convierten automáticamente en las recetas escritas para Thermomix (Cookomix, Yummix…). En las demás recetas la conversión es parcial: elija usted los ajustes del robot.",
   "Éditeur": "Editor",
-  "Fichiers Thermomix": "Archivos Thermomix"
+  "Fichiers Thermomix": "Archivos Thermomix",
+  "%s · préchauffage %s": "%s · precalentando %s",
+  "%s · préchauffage…": "%s · precalentando…",
+  "Préchauffage · %s": "Precalentando · %s",
+  "Préchauffage vers %d °C…": "Precalentando a %d °C…",
+  "Préchauffage…": "Precalentando…",
+  "Préchauffage… reste %s": "Precalentando… quedan %s",
+  "Prêt pour la cuisson vapeur": "Listo para cocinar al vapor",
+  "Le préchauffage est terminé, prêt pour la cuisson vapeur.": "Precalentamiento finalizado, listo para cocinar al vapor.",
+  "Préchauffage terminé": "Precalentamiento finalizado",
+  "Préchauffer d'abord ?": "¿Precalentar primero?",
+  "Voulez-vous d'abord préchauffer votre bol ?": "¿Deseas precalentar primero el vaso mezclador?",
+  "Oui, préchauffer": "Sí, precalentar",
+  "Non, sans préchauffer": "No, iniciar sin precalentar"
 }

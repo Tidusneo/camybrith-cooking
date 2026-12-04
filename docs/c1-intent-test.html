@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test intent C1</title>
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 16px; background:#fff; color:#111; }
+  h1 { font-size: 18px; }
+  p { font-size: 14px; color:#444; }
+  a.btn {
+    display:block; margin:10px 0; padding:16px; border-radius:10px;
+    background:#1565c0; color:#fff; text-decoration:none; font-size:16px;
+    text-align:center; font-weight:bold;
+  }
+  a.alt { background:#2e7d32; }
+  a.set { background:#6a1b9a; }
+  a.diag { background:#546e7a; font-size:14px; }
+  .note { font-size:12px; color:#777; margin-top:4px; text-align:center; }
+</style>
+</head>
+<body>
+<h1>Test d'ouverture Android (C1)</h1>
+<p>Appuie sur chaque bouton, de haut en bas, et note lequel fait reagir quelque chose (ouvre une appli, les reglages, Chrome, ou un telechargement).</p>
+
+<a class="btn" href="intent://github.com/Tidusneo/camybrith-cooking/releases/download/v1.5.2/Camybrith-1.5.2-prudente.apk#Intent;scheme=https;package=com.android.chrome;end">1. Ouvrir Chrome vers l'APK</a>
+
+<a class="btn alt" href="googlechrome://navigate?url=https://github.com/Tidusneo/camybrith-cooking/releases/download/v1.5.2/Camybrith-1.5.2-prudente.apk">2. Ouvrir Chrome (schema googlechrome)</a>
+
+<a class="btn alt" href="intent://github.com/Tidusneo/camybrith-cooking/releases/download/v1.5.2/Camybrith-1.5.2-prudente.apk#Intent;scheme=https;action=android.intent.action.VIEW;end">3. Ouvrir l'APK (navigateur par defaut)</a>
+
+<a class="btn set" href="intent:#Intent;action=android.settings.SETTINGS;end">4. Ouvrir les Reglages Android</a>
+
+<a class="btn set" href="intent:#Intent;action=android.settings.APPLICATION_DEVELOPMENT_SETTINGS;end">5. Ouvrir les Options developpeur</a>
+
+<a class="btn set" href="intent:#Intent;action=android.settings.MANAGE_UNKNOWN_APP_SOURCES;end">6. Autoriser les sources inconnues</a>
+
+<a class="btn" href="https://github.com/Tidusneo/camybrith-cooking/releases/download/v1.5.2/Camybrith-1.5.2-prudente.apk" download>7. Lien de telechargement direct</a>
+
+<a class="diag" href="tel:0000">Diagnostic A : lien telephone (tel:)</a>
+<div class="note">S'il propose d'appeler ou ouvre le telephone, le navigateur transmet les schemas au systeme : les boutons intent devraient marcher.</div>
+
+<a class="diag" href="mailto:test@test.fr">Diagnostic B : lien e-mail (mailto:)</a>
+<div class="note">S'il ouvre une appli mail, meme conclusion.</div>
+
+</body>
+</html>
