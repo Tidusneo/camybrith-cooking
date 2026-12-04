@@ -12,6 +12,7 @@ import app.toque.ui.Icon
 import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Ui
+import app.toque.ui.accelerateOnHold
 import app.toque.ui.tap
 
 /**
@@ -27,6 +28,7 @@ class SmartProgramsScreen(a: MainActivity) : Screen(a) {
         var seconds = p.defaultS
         var celsius = p.defaultC
         lateinit var duration: TextView
+        lateinit var finish: TextView
         var temperature: TextView? = null
         lateinit var card: LinearLayout
         lateinit var start: View
@@ -66,7 +68,9 @@ class SmartProgramsScreen(a: MainActivity) : Screen(a) {
         card.addView(head)
         card.addView(Ui.text(c, p.description, 14.5f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 8))
 
-        item.duration = stepper(card, Icon.Kind.CLOCK, p.adjustableDuration) { d -> selected = i; bumpDuration(item, d) }
+        item.duration = stepper(card, Icon.Kind.CLOCK, p.adjustableDuration, fast = true) { d -> selected = i; bumpDuration(item, d) }
+        item.finish = Ui.text(c, "", 13f, Ui.TEXT2).apply { gravity = Gravity.CENTER }
+        card.addView(item.finish, Ui.lp(Ui.MATCH, Ui.WRAP, t = 5))
         if (p.heated) item.temperature = stepper(card, Icon.Kind.THERMO, p.adjustableTemperature) { d -> selected = i; bumpTemperature(item, d) }
 
         item.start = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 54, textSize = 18f) { selected = i; start(item) }
@@ -76,16 +80,25 @@ class SmartProgramsScreen(a: MainActivity) : Screen(a) {
         return card
     }
 
-    /** Ligne « − valeur + » ; sans boutons quand la valeur est fixe. */
-    private fun stepper(card: LinearLayout, icon: Icon.Kind, adjustable: Boolean, bump: (Int) -> Unit): TextView {
+    /**
+     * Ligne « − valeur + » ; sans boutons quand la valeur est fixe. Avec [fast], un appui maintenu
+     * accélère (durée seulement, pas la température).
+     */
+    private fun stepper(card: LinearLayout, icon: Icon.Kind, adjustable: Boolean, fast: Boolean = false, bump: (Int) -> Unit): TextView {
         val line = Ui.horizontal(c)
         line.addView(Icon(c, icon, Ui.TEXT2), LinearLayout.LayoutParams(Ui.u(22), Ui.u(22)).apply { rightMargin = Ui.u(8) })
-        if (adjustable) line.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 44) { bump(-1) })
+        if (adjustable) line.addView(stepButton(Icon.Kind.MINUS, fast) { bump(-1) })
         val value = Ui.text(c, "", 25f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
         line.addView(value, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-        if (adjustable) line.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 44) { bump(1) })
+        if (adjustable) line.addView(stepButton(Icon.Kind.PLUS, fast) { bump(1) })
         card.addView(line, Ui.lp(t = 10))
         return value
+    }
+
+    private fun stepButton(icon: Icon.Kind, fast: Boolean, bump: () -> Unit): LinearLayout {
+        val b = Ui.button(c, "", Ui.Style.SECONDARY, icon, height = 44) { if (!fast) bump() }
+        if (fast) accelerateOnHold(b) { bump() }
+        return b
     }
 
     private fun bumpDuration(it: Item, dir: Int) {
@@ -109,11 +122,34 @@ class SmartProgramsScreen(a: MainActivity) : Screen(a) {
     }
 
     private fun refresh() {
+        refreshEnds()
         for ((i, it) in items.withIndex()) {
             it.duration.text = formatDuration(it.seconds)
             it.temperature?.text = tr("%d °C", it.celsius)
             it.card.background = Ui.round(Ui.SURFACE, 24f, if (i == selected) Ui.ACCENT else Ui.SURFACE, 2.5f)
         }
+    }
+
+    /** Heure de fin de chaque programme, recalculée quand l'heure avance. */
+    private fun refreshEnds() {
+        for (it in items) it.finish.text = tr("Fin vers %s", Ui.endClock(it.seconds))
+    }
+
+    private val clockTick = object : Runnable {
+        override fun run() {
+            refreshEnds()
+            view.postDelayed(this, 15_000)
+        }
+    }
+
+    override fun onShow() {
+        refreshEnds()
+        view.removeCallbacks(clockTick)
+        view.postDelayed(clockTick, 15_000)
+    }
+
+    override fun onHide() {
+        view.removeCallbacks(clockTick)
     }
 
     override fun onSnapshot(s: Snapshot) {
