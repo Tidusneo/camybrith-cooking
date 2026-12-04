@@ -278,7 +278,7 @@ class TempRing(c: Context) : View(c) {
 }
 
 /**
- * Appui bref : une action au relâchement. Appui maintenu 2 s : l'action se répète alors toutes les
+ * Appui bref : une action au relâchement. Appui maintenu 1 s : l'action se répète alors toutes les
  * 80 ms tant que le bouton reste enfoncé, pour parcourir rapidement les longues durées. Le bouton
  * doit être créé avec une action de clic vide : c'est ce contrôle qui déclenche [action].
  */
@@ -304,7 +304,7 @@ fun accelerateOnHold(v: View, action: () -> Unit) {
                 fast = false
                 view.removeCallbacks(start)
                 view.removeCallbacks(repeat)
-                view.postDelayed(start, 2_000)
+                view.postDelayed(start, 1_000)
             }
             MotionEvent.ACTION_UP -> {
                 view.removeCallbacks(start)
