@@ -7,6 +7,7 @@ import app.toque.core.machine.LinkState
 import app.toque.core.machine.Snapshot
 import app.toque.core.mqtt.MiniMqtt
 import app.toque.core.mqtt.RobotStatus
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,6 +68,31 @@ class MqttTest {
         assertEquals(0xAC, p[1].toInt() and 0xFF)
         assertEquals(0x02, p[2].toInt())
         assertEquals(303, p.size)
+    }
+
+    /** Une photo de 400 px en base64 dépasse 16 Ko : l'entête doit passer à trois octets. */
+    @Test fun photoPayloadUsesThreeByteLength() {
+        val body = ByteArray(100_000) { (it % 251).toByte() }
+        val p = MiniMqtt.packet(0x30, body)
+        assertEquals(0x30, p[0].toInt())
+        assertEquals(0xA0, p[1].toInt() and 0xFF)
+        assertEquals(0x8D, p[2].toInt() and 0xFF)
+        assertEquals(0x06, p[3].toInt() and 0xFF)
+        assertEquals(100_004, p.size)
+        assertArrayEquals(body, p.copyOfRange(4, p.size))
+    }
+
+    @Test fun publishesPhotoLargerThan16KB() {
+        val packets = java.util.Collections.synchronizedList(ArrayList<Pair<Int, ByteArray>>())
+        val (port, t) = broker(0, packets, 1)
+        val m = MiniMqtt("127.0.0.1", port, "camybrith-test")
+        m.connect()
+        val photo = "A".repeat(100_000)
+        m.publish("camybrith/recipe_image", photo)
+        t.join(5_000)
+        m.close()
+        assertEquals(0x31, packets[1].first) // PUBLISH conservé
+        assertTrue(String(packets[1].second).endsWith("camybrith/recipe_image$photo"))
     }
 
     @Test fun statusFollowsTheMachine() {

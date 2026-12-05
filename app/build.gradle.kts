@@ -18,8 +18,8 @@ android {
         // Version prudente (tout interprété, -Pprudent=true) : numéro au-dessus de la rapide, pour
         // pouvoir l'installer par-dessus en cas d'anomalie du compilateur.
         val prudent = (project.findProperty("prudent") as String?) == "true"
-        versionCode = if (prudent) 80 else 79
-        versionName = if (prudent) "1.5.5-prudente" else "1.5.5-rapide"
+        versionCode = if (prudent) 78 else 77
+        versionName = if (prudent) "1.5.4-prudente" else "1.5.4-rapide"
         manifestPlaceholders["safeMode"] = prudent.toString()
     }
 
@@ -87,7 +87,6 @@ kotlin {
 
 dependencies {
     implementation(project(":commun"))
-    implementation("androidx.exifinterface:exifinterface:1.3.6")
     implementation(project(":editeur"))
     // QR code de l'éditeur de recettes (MIT, sans dépendance, ~30 Ko).
     implementation("io.nayuki:qrcodegen:1.8.0")
