@@ -12,6 +12,10 @@ import app.toque.core.machine.Snapshot
  * (idle, running, paused, fault, disconnected), `program`, `temperature`, `target_temperature`,
  * `speed`, `weight`, `remaining` (secondes), `lid` (ON ouvert, OFF fermé), `fault`. « none » quand il n'y a
  * pas de programme ou pas d'alerte : un message vide effacerait la valeur conservée par le courtier.
+ *
+ * Recette guidée : `recipe` (titre), `recipe_state` (none, running, paused, waiting),
+ * `recipe_step` (« 3/12 »), `recipe_step_text`, et `recipe_image` (photo JPEG en base64, vide
+ * sans recette ou sans photo).
  */
 object RobotStatus {
     const val DISCOVERY_PREFIX = "homeassistant"
@@ -37,6 +41,27 @@ object RobotStatus {
         "fault" to (if (s.hasFault) s.faultMessage.ifEmpty { s.faultCode } else "none"),
     )
 
+    /** Recette guidée ouverte ou en attente de reprise. [step] commence à 0. */
+    data class ActiveRecipe(val title: String, val step: Int, val steps: Int, val stepText: String)
+
+    /** Limite d'un état de capteur dans Home Assistant. */
+    const val MAX_STATE = 255
+
+    fun recipeState(r: ActiveRecipe?, s: Snapshot?): String = when {
+        r == null -> "none"
+        s != null && s.state == JobState.PAUSED && s.busy -> "paused"
+        s != null && (s.busy || s.turboActive) -> "running"
+        else -> "waiting"
+    }
+
+    /** Sujets de la recette guidée (sans la photo, publiée à part). */
+    fun recipeValues(r: ActiveRecipe?, s: Snapshot?): Map<String, String> = linkedMapOf(
+        "recipe" to (r?.title?.trim()?.ifEmpty { null }?.take(MAX_STATE) ?: "none"),
+        "recipe_state" to recipeState(r, s),
+        "recipe_step" to (if (r == null || r.steps <= 0) "none" else "${(r.step + 1).coerceIn(1, r.steps)}/${r.steps}"),
+        "recipe_step_text" to (r?.stepText?.replace(Regex("\\s+"), " ")?.trim()?.ifEmpty { null }?.take(MAX_STATE) ?: "none"),
+    )
+
     private class Entity(val key: String, val name: String, val component: String = "sensor", val extra: Map<String, Any?> = emptyMap())
 
     private val entities = listOf(
@@ -49,6 +74,11 @@ object RobotStatus {
         Entity("remaining", "Time remaining", extra = mapOf("device_class" to "duration", "unit_of_measurement" to "s")),
         Entity("lid", "Lid", component = "binary_sensor", extra = mapOf("device_class" to "opening")),
         Entity("fault", "Fault", extra = mapOf("icon" to "mdi:alert-circle")),
+        Entity("recipe", "Recipe", extra = mapOf("icon" to "mdi:book-open-variant")),
+        Entity("recipe_state", "Recipe state", extra = mapOf("icon" to "mdi:progress-clock")),
+        Entity("recipe_step", "Recipe step", extra = mapOf("icon" to "mdi:format-list-numbered")),
+        Entity("recipe_step_text", "Recipe step text", extra = mapOf("icon" to "mdi:text")),
+        Entity("recipe_image", "Recipe photo", component = "image", extra = mapOf("content_type" to "image/jpeg", "image_encoding" to "b64")),
     )
 
     /** Messages de découverte : sujet de configuration → contenu JSON (à publier conservés). */
@@ -67,7 +97,7 @@ object RobotStatus {
             config["name"] = e.name
             config["unique_id"] = "${id}_${e.key}"
             config["object_id"] = "${id}_${e.key}"
-            config["state_topic"] = "$base/${e.key}"
+            if (e.component == "image") config["image_topic"] = "$base/${e.key}" else config["state_topic"] = "$base/${e.key}"
             config["availability_topic"] = "$base/availability"
             if (e.component == "binary_sensor") { config["payload_on"] = "ON"; config["payload_off"] = "OFF" }
             config.putAll(e.extra)

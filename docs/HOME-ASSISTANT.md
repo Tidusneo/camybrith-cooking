@@ -30,9 +30,17 @@ Tous sous `camybrith/` (modifiable dans les réglages), conservés par le courti
 | `remaining` | temps restant, en secondes |
 | `lid` | `ON` couvercle ouvert, `OFF` fermé |
 | `fault` | message de l'alerte en cours, ou `none` |
+| `recipe` | titre de la recette guidée, ou `none` |
+| `recipe_state` | `none` (pas de recette), `running` (étape en cours), `paused` (en pause), `waiting` (attend une action : ingrédient à ajouter, étape à lancer…) |
+| `recipe_step` | étape affichée, par exemple `3/12`, ou `none` |
+| `recipe_step_text` | texte de l'étape (255 caractères au plus), ou `none` |
+| `recipe_image` | photo de la recette en JPEG (400 px de haut au plus), en base64 ; vide sans recette ou sans photo. Entité `image` dans Home Assistant |
 
 Les valeurs partent au plus une fois par seconde, seulement quand elles changent. L'envoi tourne
 tant que l'appli est ouverte sur le robot.
+
+La recette guidée est celle affichée à l'écran ou, sinon, celle qui attend d'être reprise depuis
+l'accueil.
 
 ## Exemple d'automatisation
 
