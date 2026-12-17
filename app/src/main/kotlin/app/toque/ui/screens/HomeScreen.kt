@@ -171,7 +171,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
             return
         }
         a.open(Section.RECIPES)
-        a.push(CookScreen(a, r, a.prefs.guidedStep))
+        a.push(CookScreen(a, app.toque.core.recipes.Portions.scale(r, a.prefs.guidedServings).recipe, a.prefs.guidedStep))
     }
 
     private fun refreshClock() {

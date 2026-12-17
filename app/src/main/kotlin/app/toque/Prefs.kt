@@ -326,6 +326,20 @@ class Prefs(context: Context) {
             p.edit().putInt("guidedStep", v).commit()
         }
 
+    /** Liste de courses (format de `ShoppingList.encode`). */
+    var shoppingList: String
+        get() = p.getString("shoppingList", "") ?: ""
+        set(v) {
+            p.edit().putString("shoppingList", v).apply()
+        }
+
+    /** Portions choisies pour la recette guidée (0 : celles de la recette). */
+    var guidedServings: Int
+        get() = p.getInt("guidedServings", 0)
+        set(v) {
+            p.edit().putInt("guidedServings", v).commit()
+        }
+
     companion object {
         fun isR818Board(): Boolean = try {
             val hw = android.os.Build.HARDWARE.lowercase()

@@ -113,7 +113,7 @@ class MqttTest {
 
     @Test fun discoveryDescribesEverySensor() {
         val d = RobotStatus.discovery("camybrith", "1.4.0", "Monsieur Cuisine Smart")
-        assertEquals(14, d.size)
+        assertEquals(15, d.size)
         val lid = Json.parse(d.getValue("homeassistant/binary_sensor/camybrith_camybrith/lid/config")).obj()
         assertEquals("camybrith/lid", lid["state_topic"])
         assertEquals("opening", lid["device_class"])
@@ -151,5 +151,15 @@ class MqttTest {
         assertEquals(null, img["state_topic"])
         val state = Json.parse(d.getValue("homeassistant/sensor/camybrith_camybrith/recipe_state/config")).obj()
         assertEquals("camybrith/recipe_state", state["state_topic"])
+    }
+
+    @Test fun shoppingListIsASensorWithItemsAsAttributes() {
+        val d = RobotStatus.discovery("camybrith", "1.6.0", "Monsieur Cuisine Smart")
+        val cfg = Json.parse(d.getValue("homeassistant/sensor/camybrith_camybrith/shopping_list/config")).obj()
+        assertEquals("camybrith/shopping_list", cfg["state_topic"])
+        assertEquals("camybrith/shopping_list_items", cfg["json_attributes_topic"])
+        val v = RobotStatus.shoppingValues(listOf("500 g farine", "5 œufs"))
+        assertEquals("2", v.getValue("shopping_list"))
+        assertEquals(listOf("500 g farine", "5 œufs"), Json.parse(v.getValue("shopping_list_items")).obj()["items"])
     }
 }

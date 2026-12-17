@@ -6,6 +6,7 @@ import app.toque.core.i18n.tr
 import app.toque.core.machine.Snapshot
 import app.toque.core.mqtt.MiniMqtt
 import app.toque.core.mqtt.RobotStatus
+import app.toque.core.recipes.Portions
 import app.toque.core.recipes.Recipe
 import app.toque.recipes.Photos
 
@@ -58,7 +59,7 @@ class HomeAssistant(private val app: ToqueApp) {
         val id = app.prefs.guidedRecipe
         if (id.isBlank()) return null
         if (cachedGuided?.id != id) cachedGuided = try { app.recipes.get(id) } catch (_: Exception) { null }
-        val r = cachedGuided ?: return null
+        val r = cachedGuided?.let { Portions.scale(it, app.prefs.guidedServings).recipe } ?: return null
         return r to app.prefs.guidedStep.coerceIn(0, maxOf(0, r.steps.size - 1))
     }
 
@@ -98,6 +99,12 @@ class HomeAssistant(private val app: ToqueApp) {
                         RobotStatus.ActiveRecipe(r.title, i, r.steps.size, step?.text?.ifBlank { step.machine?.summary ?: "" } ?: "")
                     }
                     for ((k, v) in RobotStatus.recipeValues(active, latest)) if (sent[k] != v) { m.publish("$base/$k", v); sent[k] = v }
+                    val shopRev = app.shopping.revision.toString()
+                    if (sent["shopping"] != shopRev) {
+                        val lines = try { app.shopping.remaining().map { it.display } } catch (_: Exception) { emptyList() }
+                        for ((k, v) in RobotStatus.shoppingValues(lines)) m.publish("$base/$k", v)
+                        sent["shopping"] = shopRev
+                    }
                     val photoKey = open?.first?.let { it.id + "|" + it.image } ?: ""
                     if (sent["recipe_image"] != photoKey) {
                         m.publish("$base/recipe_image", open?.first?.let { photo(it) } ?: "")

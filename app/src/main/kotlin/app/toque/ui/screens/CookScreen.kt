@@ -16,6 +16,7 @@ import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.machine.TemperatureTable
 import app.toque.core.recipes.Ingredients
+import app.toque.core.recipes.KeepWarm
 import app.toque.core.recipes.Quantities
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.StepProgram
@@ -56,6 +57,8 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
     private var hotBlendOk = false
     /** Message fixe de l'étape (vérification, refus), réaffiché hors cuisson. */
     private var panelInfo = ""
+    /** Dernier programme lancé depuis la recette (pour proposer le maintien au chaud). */
+    private var launchedJob: JobSpec? = null
 
     private lateinit var segments: LinearLayout
     private lateinit var text: TextView
@@ -120,6 +123,7 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
         index = i
         a.prefs.guidedRecipe = recipe.id
         a.prefs.guidedStep = index
+        a.prefs.guidedServings = recipe.servings
         a.app.cooking = recipe to index
         render()
     }
@@ -473,11 +477,13 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
         val count = series?.phases?.size ?: 1
         a.prefs.guidedRecipe = recipe.id
         a.prefs.guidedStep = first
+        a.prefs.guidedServings = recipe.servings
         a.startJob(job, onHotConfirmed = { hotBlendOk = true }) { v ->
             if (v.ok) {
                 launchedStep = first
                 launchedCount = count
                 seenPhase = 0
+                launchedJob = job
             }
         }
     }
@@ -588,6 +594,13 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
             if (index != finished) go(finished)
             // Étapes non réunissables en un programme (vapeur puis réglage…) : la suivante part seule.
             val chain = a.prefs.chainSteps && continues(finished + 1)
+            // Dernière cuisson chaude de la recette : on propose de garder le plat au chaud.
+            val lastMachine = recipe.steps.indexOfLast { it.machine != null }
+            val job = launchedJob
+            launchedJob = null
+            if (!chain && finished >= lastMachine && job != null && KeepWarm.offeredAfter(job)) {
+                view.postDelayed({ if (a.current === this) offerKeepWarm() }, 1_800L)
+            }
             view.postDelayed({
                 if (index == finished) {
                     a.machine.clearFinished()
@@ -604,6 +617,48 @@ class CookScreen(a: MainActivity, val recipe: Recipe, startStep: Int) : Screen(a
 
     override fun onHide() {
         popup = null
+    }
+
+    // ------------------------------------------------------------------ maintien au chaud
+
+    /** Fenêtre « Garder au chaud ? » : rien ne part sans appui sur le bouton. */
+    private fun offerKeepWarm() {
+        if (a.snapshot.busy) return
+        var minutes = KeepWarm.DEFAULT_MINUTES
+        val card = Ui.vertical(c)
+        card.background = Ui.round(Ui.BG, 28f)
+        card.setPadding(Ui.u(26), Ui.u(22), Ui.u(26), Ui.u(22))
+        val head = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        head.addView(Ui.badge(c, Icon.Kind.THERMO, Ui.ACCENT, Ui.ACCENT_SOFT, 44), LinearLayout.LayoutParams(Ui.u(44), Ui.u(44)).apply { rightMargin = Ui.u(12) })
+        head.addView(Ui.title(c, tr("Garder au chaud ?"), 25f))
+        card.addView(head)
+        card.addView(Ui.text(c, tr("Le plat reste dans le bol à %d °C en remuant de temps en temps. Laissez le couvercle fermé.", KeepWarm.DEFAULT_C),
+            17f, Ui.TEXT2).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 12))
+        val opts = KeepWarm.DURATIONS.map { null to tr("%d min", it) }
+        val pick = Ui.segmented(c, opts, KeepWarm.DURATIONS.indexOf(minutes)) { i -> minutes = KeepWarm.DURATIONS[i] }
+        card.addView(pick, Ui.lp(Ui.WRAP, Ui.WRAP, t = 16))
+        val row = Ui.horizontal(c)
+        row.addView(Ui.button(c, tr("Non merci"), Ui.Style.GHOST, height = 56, textSize = 17f) { a.closeOverlay() },
+            LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+        row.addView(Ui.button(c, tr("Garder au chaud"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 56, textSize = 17f) {
+            a.closeOverlay()
+            startKeepWarm(minutes)
+        }, LinearLayout.LayoutParams(0, Ui.WRAP, 1.3f))
+        card.addView(row, Ui.lp(t = 20))
+        a.showOverlay(card, 640)
+    }
+
+    private fun startKeepWarm(minutes: Int) {
+        val job = KeepWarm.job(minutes)
+        val v = KeepWarm.violations(job)
+        if (v.isNotEmpty()) {
+            a.toast(v.first().message, Ui.WARN)
+            return
+        }
+        a.machine.clearFinished()
+        a.startJob(job) { verdict ->
+            if (verdict.ok) a.toast(tr("Maintien au chaud pendant %d min", minutes), Ui.OK) else a.refusal(verdict)
+        }
     }
 
     override fun onKnob(delta: Int): Boolean {

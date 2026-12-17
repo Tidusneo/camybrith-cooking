@@ -62,6 +62,7 @@ class RecipesScreen(
     private lateinit var chips: LinearLayout
     private lateinit var grid: GridView
     private lateinit var count: TextView
+    private lateinit var shopButton: LinearLayout
     private lateinit var empty: LinearLayout
     private lateinit var emptyText: TextView
     private lateinit var clear: FrameLayout
@@ -113,6 +114,9 @@ class RecipesScreen(
         bar.addView(field, LinearLayout.LayoutParams(0, Ui.u(58), 1f))
         count = Ui.text(c, "", 15.5f, Ui.TEXT2)
         bar.addView(count, Ui.lp(Ui.WRAP, Ui.WRAP, l = 16))
+        shopButton = Ui.button(c, tr("Courses"), Ui.Style.SECONDARY, Icon.Kind.BOOK, height = 52, textSize = 16f) { a.push(ShoppingScreen(a)) }
+        shopButton.contentDescription = tr("Liste de courses")
+        bar.addView(shopButton, Ui.lp(Ui.WRAP, Ui.WRAP, l = 14))
         root.addView(bar)
 
         val scroller = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER }
@@ -217,6 +221,8 @@ class RecipesScreen(
     }
 
     override fun onShow() {
+        val n = a.app.shopping.state.entries.size
+        Ui.buttonText(shopButton)?.text = if (n > 0) tr("Courses (%d)", n) else tr("Courses")
         buildChips()
         search()
         unsub = a.app.recipes.onChange { buildChips(); search() }

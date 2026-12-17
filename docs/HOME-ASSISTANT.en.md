@@ -35,6 +35,8 @@ All under `camybrith/` (can be changed in the settings), retained by the broker:
 | `recipe_step` | shown step, for example `3/12`, or `none` |
 | `recipe_step_text` | step text (at most 255 characters), or `none` |
 | `recipe_image` | recipe photo as JPEG (at most 400 px high), base64 encoded; empty with no recipe or no photo. `image` entity in Home Assistant |
+| `shopping_list` | number of items still to buy on the robot's shopping list |
+| `shopping_list_items` | those items as JSON, `{"items": ["550 g flour", "5 eggs"]}`: `items` attribute of the *Shopping list* sensor |
 
 Values are sent at most once per second, only when they change. Sending runs while the app is
 open on the robot.
@@ -59,3 +61,25 @@ automation:
         data:
           message: "The Monsieur Cuisine is done."
 ```
+
+## Copying the shopping list into Home Assistant
+
+A script that adds each line to a Home Assistant to-do list (here `todo.shopping_list`, the shopping
+list that comes with Home Assistant). Run it once the list is ready on the robot:
+
+```yaml
+script:
+  camybrith_courses:
+    alias: Camybrith, copy the shopping list
+    sequence:
+      - repeat:
+          for_each: "{{ state_attr('sensor.camybrith_camybrith_shopping_list', 'items') or [] }}"
+          sequence:
+            - service: todo.add_item
+              target:
+                entity_id: todo.shopping_list
+              data:
+                item: "{{ repeat.item }}"
+```
+
+The bridge stays read-only: Home Assistant reads the list, it cannot change it on the robot.

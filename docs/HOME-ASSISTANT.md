@@ -35,6 +35,8 @@ Tous sous `camybrith/` (modifiable dans les réglages), conservés par le courti
 | `recipe_step` | étape affichée, par exemple `3/12`, ou `none` |
 | `recipe_step_text` | texte de l'étape (255 caractères au plus), ou `none` |
 | `recipe_image` | photo de la recette en JPEG (400 px de haut au plus), en base64 ; vide sans recette ou sans photo. Entité `image` dans Home Assistant |
+| `shopping_list` | nombre de lignes encore à acheter dans la liste de courses du robot |
+| `shopping_list_items` | ces lignes en JSON, `{"items": ["550 g farine", "5 œufs"]}` : attribut `items` du capteur *Shopping list* |
 
 Les valeurs partent au plus une fois par seconde, seulement quand elles changent. L'envoi tourne
 tant que l'appli est ouverte sur le robot.
@@ -59,3 +61,25 @@ automation:
         data:
           message: "Le Monsieur Cuisine a terminé."
 ```
+
+## Copier la liste de courses dans Home Assistant
+
+Un script qui ajoute chaque ligne à une liste de tâches de Home Assistant (ici `todo.shopping_list`,
+la liste de courses fournie avec Home Assistant). Lance-le quand la liste est prête sur le robot :
+
+```yaml
+script:
+  camybrith_courses:
+    alias: Camybrith, copier la liste de courses
+    sequence:
+      - repeat:
+          for_each: "{{ state_attr('sensor.camybrith_camybrith_shopping_list', 'items') or [] }}"
+          sequence:
+            - service: todo.add_item
+              target:
+                entity_id: todo.shopping_list
+              data:
+                item: "{{ repeat.item }}"
+```
+
+Le pont reste en lecture seule : Home Assistant lit la liste, il ne peut pas la modifier sur le robot.

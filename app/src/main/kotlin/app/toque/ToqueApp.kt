@@ -23,6 +23,7 @@ class ToqueApp : Application() {
     val machine: MachineClient by lazy { MachineClient(this) }
     val recipes: RecipeRepo by lazy { RecipeRepo(this) }
     val homeAssistant: HomeAssistant by lazy { HomeAssistant(this) }
+    val shopping: app.toque.recipes.Shopping by lazy { app.toque.recipes.Shopping(this) }
 
     /** Recette guidée affichée et son étape (pour MQTT) ; null hors de l'écran de recette. */
     @Volatile var cooking: Pair<app.toque.core.recipes.Recipe, Int>? = null

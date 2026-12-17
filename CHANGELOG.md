@@ -2,6 +2,38 @@
 
 🇫🇷 Français, puis 🇬🇧 English.
 
+## Prochaine version (bêta)
+
+### Portions, maintien au chaud et liste de courses
+
+* **Recalcul des portions** : sur une fiche recette, les boutons − et + changent le nombre de
+  personnes (de 1 à 12). Les quantités de la liste, les pesées et les quantités écrites dans les
+  étapes (« 200 g de farine ») suivent ; les temps, vitesses et températures ne changent pas. Un
+  avertissement s'affiche si l'on dépasse les 3 litres utiles du bol.
+* **Maintien au chaud** : à la fin de la dernière cuisson chaude d'une recette, Camybrith propose de
+  garder le plat au chaud à 70 °C pendant 15, 30 ou 60 minutes. Rien ne part sans appui. Sur le
+  Smart, c'est le programme « Mijoter » (remue de temps en temps) ; sur le Connect, vitesse 1 en sens
+  inverse.
+* **Liste de courses** : bouton « Courses » sur une fiche recette (avec les portions choisies), et
+  écran « Courses » depuis les recettes. Les ingrédients de plusieurs recettes sont regroupés et
+  additionnés (« 250 g » + « 0,3 kg » de farine = « 550 g »), on coche ce qu'on a déjà, et la liste
+  passe sur le téléphone par QR code. Home Assistant reçoit aussi la liste (capteur *Shopping list*).
+
+🇬🇧
+
+### Servings, keep warm and shopping list
+
+* **Servings**: on a recipe page, the − and + buttons change the number of people (1 to 12). Ingredient
+  amounts, weighing targets and amounts written in the steps ("200 g flour") follow; times, speeds and
+  temperatures stay the same. A warning shows when the bowl's 3 usable litres would be exceeded.
+* **Keep warm**: when a recipe's last hot cooking step ends, Camybrith offers to keep the dish warm at
+  70 °C for 15, 30 or 60 minutes. Nothing starts without a tap. On the Smart it uses the "Slow cook"
+  program (stirs from time to time); on the Connect, speed 1 in reverse.
+* **Shopping list**: "Shopping" button on a recipe page (with the chosen servings), and a "Shopping"
+  screen from the recipes. Ingredients from several recipes are grouped and added up ("250 g" +
+  "0.3 kg" flour = "550 g"), you tick what you already have, and the list goes to your phone with a QR
+  code. Home Assistant also receives the list (*Shopping list* sensor).
+
 ## 1.5.5
 
 ### Pesée, veille et Home Assistant
