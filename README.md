@@ -145,6 +145,7 @@ commun/              code partagé entre l'interface et le pilote
 pilote/              appli « pilote moteur » (app.toque.pilote)
 editeur/             éditeur de recettes web (Ktor + Compose HTML), lancé par l'appli
 app/                 appli interface (app.toque)
+home-assistant/      carte pour le tableau de bord Home Assistant
 ```
 
 ## Fabriquer les APK soi-même

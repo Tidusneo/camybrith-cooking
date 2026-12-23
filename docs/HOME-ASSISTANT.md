@@ -44,6 +44,82 @@ tant que l'appli est ouverte sur le robot.
 La recette guidée est celle affichée à l'écran ou, sinon, celle qui attend d'être reprise depuis
 l'accueil.
 
+## Carte pour le tableau de bord
+
+La carte [`home-assistant/camybrith-card.js`](../home-assistant/camybrith-card.js) reprend le style
+de l'appli : recette guidée (photo, étape, temps restant, étapes déjà faites), température du bol,
+vitesse, balance, couvercle et alertes. Elle suit le thème clair ou sombre de Home Assistant. Ses
+textes sont en français.
+
+![La carte dans Home Assistant, données d'exemple](images/home-assistant-carte.png)
+
+Elle est, elle aussi, **en lecture seule** : elle lit les capteurs et n'envoie rien au robot.
+
+### Vérifier les capteurs
+
+La recette guidée demande Camybrith Cooking **1.5.5** ou plus.
+
+1. Dans Home Assistant : *Paramètres › Appareils et services › MQTT*, puis l'appareil **Camybrith
+   Cooking**.
+2. Il doit avoir 14 entités : *Status*, *Program*, *Temperature*, *Target temperature*, *Speed*,
+   *Weight*, *Time remaining*, *Lid*, *Fault*, *Recipe*, *Recipe state*, *Recipe step*, *Recipe step
+   text* et *Recipe photo*. Au repos, `none` et `0` sont normaux.
+3. Ouvre une recette guidée sur le robot, sans rien démarrer : *Recipe* et *Recipe step* doivent
+   changer en quelques secondes.
+
+S'il manque les entités *Recipe…*, mets l'appli à jour. Si tout est « indisponible », vérifie que
+l'appli est ouverte et que *Réglages › Home Assistant* affiche « Connecté à … ».
+
+### Installer la carte
+
+1. Copie `camybrith-card.js` dans le dossier `www` de Home Assistant, à côté de
+   `configuration.yaml` (par exemple avec *Studio Code Server* ou *File editor*). Si tu viens de
+   créer `www`, redémarre Home Assistant.
+2. *Paramètres › Tableaux de bord › ⋮ › Ressources › Ajouter une ressource* : URL
+   `/local/camybrith-card.js?v=1`, type *Module JavaScript*. Si *Ressources* n'apparaît pas, active
+   le *Mode avancé* dans ton profil.
+3. Crée une vue de type *Panneau* avec cette carte :
+
+```yaml
+type: custom:camybrith-card
+```
+
+4. Recharge la page (Ctrl + F5), ou ferme et rouvre l'appli Home Assistant.
+
+Pour mettre la carte à jour, remplace le fichier et change le numéro `?v=` dans *Ressources*.
+
+### Options
+
+Toutes sont facultatives :
+
+```yaml
+type: custom:camybrith-card
+name: Camybrith Cooking                  # nom affiché
+logo: /local/mon-logo.png                # ton logo, copié dans www
+theme: auto                              # auto, light ou dark
+editor_url: http://IP-DU-ROBOT:8080      # bouton vers l'éditeur de recettes du robot
+actions:                                 # boutons pour tes autres appareils, pas pour le robot
+  - name: Lumière cuisine
+    entity: light.cuisine
+```
+
+### Si la carte ne trouve pas le robot
+
+* **« Custom element doesn't exist: camybrith-card »** : le fichier n'est pas chargé. Ouvre
+  l'adresse de ton Home Assistant suivie de `/local/camybrith-card.js` : tu dois voir du code. Une
+  erreur 404 veut dire que le fichier est mal placé ou qu'il faut redémarrer.
+* **« Le robot n'est pas encore relié »** : la carte cherche les entités dont l'identifiant contient
+  `camybrith`. Si tu les as renommées, indique-les :
+
+```yaml
+type: custom:camybrith-card
+entities:
+  status: sensor.mon_robot_etat
+  recipe: sensor.mon_robot_recette
+```
+
+Clés possibles : les noms de sujets du tableau ci-dessus, sauf `availability`.
+
 ## Exemple d'automatisation
 
 Une notification quand la cuisson est terminée :

@@ -16,6 +16,7 @@ import app.toque.core.recipes.Cookidoo
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.RecipeCodec
 import app.toque.core.recipes.RecipeSource
+import app.toque.core.recipes.FridgeRecipe
 import app.toque.core.recipes.SearchIndex
 import java.io.File
 import java.util.concurrent.Executors
@@ -174,6 +175,8 @@ class RecipeRepo(private val context: Context) {
     }
 
     private fun rebuild() {
+        fridge = null
+        revision++
         val db = helper.readableDatabase
         val favs = HashSet<String>()
         db.rawQuery("SELECT id FROM favorites", null).use { c -> while (c.moveToNext()) favs += c.getString(0) }
@@ -198,6 +201,54 @@ class RecipeRepo(private val context: Context) {
         notifyChanged()
         saveCache(list)
         saveIndexFile(idx)
+        keepFridge(list.mapNotNull { FridgeRecipe.of(it) })
+    }
+
+    // ---- Mon frigo : ingrédients de chaque recette, préparés d'avance
+
+    private var fridge: List<FridgeRecipe>? = null
+    /** Change à chaque ajout, modification ou suppression de recette. */
+    @Volatile var revision = 0
+        private set
+    private val fridgeFile: File get() = File(context.filesDir, "frigo-ingredients.bin")
+
+    /**
+     * Ingrédients de toutes les recettes, à appeler dans [runInBackground]. Gardés dans un fichier : décoder
+     * tout le catalogue prend de longues secondes sur le robot, on ne le fait que s'il a changé.
+     */
+    fun fridgeRecipes(): List<FridgeRecipe> {
+        fridge?.let { return it }
+        try {
+            java.io.DataInputStream(java.io.BufferedInputStream(fridgeFile.inputStream(), 1 shl 16)).use { input ->
+                if (input.readUTF() == stamp()) FridgeRecipe.read(input)?.let { fridge = it; return it }
+            }
+        } catch (_: Exception) {
+            // Pas encore de fichier, ou illisible : on le refait.
+        }
+        val out = ArrayList<FridgeRecipe>()
+        helper.readableDatabase.rawQuery("SELECT json FROM recipes", null).use { c ->
+            while (c.moveToNext()) {
+                try {
+                    RecipeCodec.decode(c.getString(0), RecipeSource.IMPORTED)?.let { FridgeRecipe.of(it) }?.let { out += it }
+                } catch (_: Exception) {
+                }
+            }
+        }
+        return keepFridge(out)
+    }
+
+    private fun keepFridge(list: List<FridgeRecipe>): List<FridgeRecipe> {
+        fridge = list
+        try {
+            val tmp = File(fridgeFile.path + ".tmp")
+            java.io.DataOutputStream(java.io.BufferedOutputStream(tmp.outputStream(), 1 shl 16)).use { out ->
+                out.writeUTF(stamp())
+                FridgeRecipe.write(out, list)
+            }
+            tmp.renameTo(fridgeFile)
+        } catch (_: Exception) {
+        }
+        return list
     }
 
     val count: Int get() = index.entries.size

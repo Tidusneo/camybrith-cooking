@@ -139,6 +139,51 @@ abstract class Captures {
     }
 }
 
+/** Mon frigo : accueil, rayons et recettes possibles. */
+class CapturesFrigo : Captures() {
+    private fun dish(id: String, title: String, minutes: Int, vararg names: String) = Recipe(id, title, "Plat", totalMinutes = minutes, servings = 4,
+        ingredients = listOf(IngredientGroup(items = names.map { Ingredient(name = it) })), steps = listOf(Step("Servez.")))
+
+    private fun tour(theme: String) {
+        val a = activity { p ->
+            p.theme = theme
+            p.language = "fr"
+            app.toque.core.i18n.I18n.select("fr")
+            p.robot = "smart"
+            p.guidedRecipe = ""
+        }
+        samples(a)
+        a.app.recipes.upsertAll(listOf(
+            dish("f1", "Riz sauté aux œufs", 20, "riz", "œufs", "oignon"), dish("f2", "Riz à la mexicaine", 30, "riz", "oignon", "coulis de tomate", "petits pois"),
+            dish("f3", "Mafé de poulet", 45, "poulet", "oignons", "carottes", "patate douce"), dish("f4", "Purée de carottes", 25, "carottes", "beurre"),
+            dish("f5", "Gratin de pommes de terre", 60, "pommes de terre", "ail", "crème", "beurre"),
+        ))
+        a.app.machine.preview(ready())
+        a.app.fridge.clear()
+        shot(a, "$theme-20-accueil-frigo-vide")
+        a.app.fridge.add(listOf("Oignon", "Ail", "Œuf", "Riz", "Carotte", "Beurre"))
+        for (i in 0 until 100) { idle(20); if (!a.app.fridge.busy) break }
+        org.junit.Assert.assertEquals(setOf("f1", "f4"), a.app.fridge.found.filter { it.missing.isEmpty() }.map { it.entry.id }.toSet())
+        shot(a, "$theme-21-accueil-frigo")
+        // Les favoris restent à un appui de l'accueil.
+        a.app.fridge.homeFavorites = true
+        a.app.recipes.setFavorite("s4", true) // redessine l'accueil
+        idle(200)
+        shot(a, "$theme-24-accueil-favoris")
+        a.app.fridge.homeFavorites = false
+        push(a, app.toque.ui.screens.FridgeScreen(a))
+        shot(a, "$theme-22-mon-frigo")
+        push(a, app.toque.ui.screens.FridgeResultsScreen(a))
+        shot(a, "$theme-23-avec-ce-que-jai")
+    }
+
+    @Test
+    fun clair() = tour("light")
+
+    @Test
+    fun sombre() = tour("dark")
+}
+
 class CapturesInterface : Captures() {
     private fun tour(theme: String) {
         val a = activity { p ->

@@ -360,6 +360,13 @@ object Ui {
         else String.format("%02d:%02d", s / 60, s % 60)
     }
 
+    /** Heure de fin estimée (heure courante + [seconds]), au format « HH:mm ». */
+    fun endClock(seconds: Int): String {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.SECOND, seconds)
+        return String.format("%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+    }
+
     fun duration(seconds: Int): String = when {
         seconds < 60 -> "$seconds s"
         seconds % 60 == 0 -> "${seconds / 60} min"

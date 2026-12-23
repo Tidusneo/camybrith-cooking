@@ -37,7 +37,12 @@ class HomeScreen(a: MainActivity) : Screen(a) {
     private lateinit var favTitle: TextView
     private lateinit var favRow: LinearLayout
     private lateinit var empty: LinearLayout
+    /** L'autre liste, à toucher pour l'afficher : favoris ou « Avec ce que j'ai ». */
+    private lateinit var favOther: TextView
+    private lateinit var favMore: LinearLayout
     private var unsub: (() -> Unit)? = null
+    private var unsubFridge: (() -> Unit)? = null
+    private var showFavorites = false
     private val tick = object : Runnable {
         override fun run() {
             refreshClock()
@@ -85,9 +90,28 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         col.addView(shortcuts, Ui.lp(Ui.MATCH, Ui.u(158), t = 16))
 
         // Favoris
-        val favHead = Ui.horizontal(c, Gravity.BOTTOM)
+        val favHead = Ui.horizontal(c)
         favTitle = Ui.title(c, "", 23f)
-        favHead.addView(favTitle, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+        favHead.addView(favTitle)
+        favOther = Ui.title(c, "", 23f, Ui.TEXT3)
+        favOther.setPadding(Ui.u(10), Ui.u(6), Ui.u(6), Ui.u(6))
+        favOther.isClickable = true
+        favOther.tap {
+            a.app.fridge.homeFavorites = !a.app.fridge.homeFavorites
+            refresh()
+        }
+        favMore = Ui.horizontal(c)
+        favMore.background = Ui.pressable(Ui.round(Ui.ACCENT_SOFT, 18f), 18f)
+        favMore.setPadding(Ui.u(14), 0, Ui.u(9), 0)
+        favMore.minimumHeight = Ui.u(36)
+        favMore.addView(Ui.text(c, tr("Voir tout"), 15f, Ui.ACCENT, Ui.MEDIUM))
+        favMore.addView(Icon(c, Icon.Kind.CHEVRON, Ui.ACCENT).apply { strokeWidth = 2.3f }, LinearLayout.LayoutParams(Ui.u(15), Ui.u(15)).apply { leftMargin = Ui.u(3) })
+        favMore.isClickable = true
+        favMore.contentDescription = tr("Voir tout")
+        favMore.tap { a.push(if (showFavorites) RecipesScreen(a, favorites = true) else FridgeResultsScreen(a)) }
+        favHead.addView(favMore, Ui.lp(Ui.WRAP, Ui.WRAP, l = 14))
+        favHead.addView(favOther, Ui.lp(Ui.WRAP, Ui.WRAP, l = 10))
+        favHead.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
         val all = Ui.horizontal(c)
         all.addView(Ui.text(c, tr("Toutes les recettes"), 15.5f, Ui.ACCENT, Ui.MEDIUM))
         all.addView(Icon(c, Icon.Kind.CHEVRON, Ui.ACCENT).apply { strokeWidth = 2.3f }, LinearLayout.LayoutParams(Ui.u(16), Ui.u(16)).apply { leftMargin = Ui.u(3) })
@@ -115,12 +139,18 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         if (focus) (a.root(Section.RECIPES) as? RecipesScreen)?.focusSearch()
     }
 
-    private fun quick(icon: Icon.Kind, title: String, sub: String, color: Int, soft: Int, onClick: () -> Unit): LinearLayout {
+    private fun quick(icon: Icon.Kind, title: String, sub: String, color: Int, soft: Int, count: Int = 0, onClick: () -> Unit): LinearLayout {
         val t = Ui.vertical(c)
         t.setPadding(Ui.u(17), Ui.u(16), Ui.u(14), Ui.u(14))
         t.background = Ui.pressable(Ui.round(Ui.SURFACE, 22f), 22f)
         Ui.lift(t)
-        t.addView(Ui.badge(c, icon, color, soft, 48))
+        val head = Ui.horizontal(c, Gravity.TOP)
+        head.addView(Ui.badge(c, icon, color, soft, 48))
+        if (count > 0) {
+            head.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
+            head.addView(Ui.chip(c, "$count", color = Ui.ON_ACCENT, bg = Ui.ACCENT, size = 14f))
+        }
+        t.addView(head, Ui.lp())
         t.addView(View(c), LinearLayout.LayoutParams(1, 0, 1f))
         t.addView(Ui.ellipsize(Ui.title(c, title, 22f), 2).apply { includeFontPadding = false; setLineSpacing(0f, 0.95f) })
         t.addView(Ui.ellipsize(Ui.text(c, sub, 14f, Ui.TEXT2)), Ui.lp(t = 5))
@@ -199,6 +229,10 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         val guided = a.prefs.guidedRecipe
         val entry = if (guided.isEmpty()) null else repo.index.entries.firstOrNull { it.id == guided }
         val gap = Ui.u(14)
+        val fridge = a.app.fridge
+        // Le frigo prend la place des raccourcis que la barre de gauche donne déjà (Recettes, ou Balance pendant une recette).
+        val fridgeTile = if (!fridge.available) null else quick(Icon.Kind.FRIDGE, tr("Mon frigo"), tr("Que cuisiner avec ce que j'ai"),
+            Ui.ACCENT, Ui.ACCENT_SOFT, fridge.items.size) { a.push(FridgeScreen(a)) }
         if (entry != null) {
             val r = repo.get(entry.id)
             val steps = r?.steps?.size ?: 0
@@ -206,29 +240,41 @@ class HomeScreen(a: MainActivity) : Screen(a) {
             val stepText = r?.steps?.getOrNull(step)?.let { s -> (s.text.ifBlank { s.machine?.summary ?: "" }).substringBefore('.').take(60) } ?: ""
             shortcuts.addView(resumeCard(entry.id, entry.title, entry.image, step, maxOf(steps, 1), stepText),
                 LinearLayout.LayoutParams(0, Ui.MATCH, 1.7f).apply { rightMargin = gap })
+            if (fridgeTile != null) shortcuts.addView(fridgeTile, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
+        } else if (fridgeTile != null) {
+            shortcuts.addView(fridgeTile, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
         } else {
             shortcuts.addView(quick(Icon.Kind.BOOK, tr("Recettes"), if (n > 0) tr("%s recettes Lidl", String.format(I18n.locale, "%,d", n))
                 else tr("Recettes Lidl"), Ui.ACCENT, Ui.ACCENT_SOFT) { openRecipes(false) },
                 LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
         }
         shortcuts.addView(quick(Icon.Kind.POT, tr("Cuisson manuelle"), tr("Temps, chaleur, vitesse"), Ui.ACCENT, Ui.ACCENT_SOFT) { a.open(Section.MANUAL) },
-            LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
+            LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { if (entry == null || fridgeTile == null) rightMargin = gap })
         if (entry == null) shortcuts.addView(quick(Icon.Kind.GRID, tr("Programmes"),
             if (app.toque.core.smart.SmartProgram.available) tr("Pétrir, vapeur, rissoler, mijoter, sous-vide…") else tr("Pétrir, vapeur, rissoler"),
             Ui.ACCENT, Ui.ACCENT_SOFT) { a.open(Section.PROGRAMS) },
             LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
-        shortcuts.addView(quick(Icon.Kind.SCALE, tr("Balance"), tr("Peser au gramme"), Ui.COOL, Ui.COOL_SOFT) { a.open(Section.SCALE) },
+        if (entry == null || fridgeTile == null) shortcuts.addView(quick(Icon.Kind.SCALE, tr("Balance"), tr("Peser au gramme"), Ui.COOL, Ui.COOL_SOFT) { a.open(Section.SCALE) },
             LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
 
-        // Favoris, sinon les recettes les mieux notées
+        // Recettes possibles avec le frigo, ou favoris au choix ; frigo vide : favoris, sinon les recettes les mieux notées
         val favs = repo.index.entries.filter { repo.isFavorite(it.id) }
-        val list: List<SearchIndex.Entry> = if (favs.isNotEmpty()) favs.take(4)
+        val possible = if (fridge.available) fridge.found.take(4) else emptyList()
+        val both = possible.isNotEmpty() && favs.isNotEmpty()
+        showFavorites = both && fridge.homeFavorites
+        val found = if (showFavorites) emptyList() else possible
+        val list: List<SearchIndex.Entry> = if (found.isNotEmpty()) found.map { it.entry }
+        else if (favs.isNotEmpty()) favs.take(4)
         else repo.index.entries.sortedByDescending { it.rating * Math.log(1.0 + it.ratingCount) }.take(4)
-        favTitle.text = if (favs.isNotEmpty()) tr("Vos favoris") else tr("Les mieux notées")
+        favMore.visibility = if (possible.isEmpty()) View.GONE else View.VISIBLE
+        favOther.visibility = if (both) View.VISIBLE else View.GONE
+        favOther.text = if (showFavorites) tr("Avec ce que j'ai") else tr("Vos favoris")
+        favTitle.text = if (found.isNotEmpty()) tr("Avec ce que j'ai") else if (favs.isNotEmpty()) tr("Vos favoris") else tr("Les mieux notées")
         favRow.removeAllViews()
         for ((i, e) in list.withIndex()) {
-            val card = RecipeCard(c, 92)
-            card.bind(e, repo.isFavorite(e.id), repo.imageFile(e.image))
+            val card = RecipeCard(c, if (found.isNotEmpty()) 76 else 92)
+            if (found.isNotEmpty()) card.bindFridge(e, found[i].missing, repo.isFavorite(e.id), repo.imageFile(e.image))
+            else card.bind(e, repo.isFavorite(e.id), repo.imageFile(e.image))
             card.isClickable = true
             card.tap {
                 val r = repo.get(e.id) ?: return@tap
@@ -247,13 +293,16 @@ class HomeScreen(a: MainActivity) : Screen(a) {
     override fun onShow() {
         refreshClock()
         refresh()
-        unsub = a.app.recipes.onChange { refresh() }
+        unsub = a.app.recipes.onChange { refresh(); a.app.fridge.update() }
+        unsubFridge = a.app.fridge.onChange { refresh() }
+        a.app.fridge.update()
         view.removeCallbacks(tick)
         view.postDelayed(tick, 10_000)
     }
 
     override fun onHide() {
         unsub?.invoke()
+        unsubFridge?.invoke()
         view.removeCallbacks(tick)
     }
 

@@ -10,6 +10,7 @@ import android.os.Process
 import app.toque.core.i18n.I18n
 import app.toque.core.machine.TemperatureTable
 import app.toque.machine.MachineClient
+import app.toque.recipes.Fridge
 import app.toque.recipes.RecipeRepo
 import app.toque.recipes.WebEditor
 import app.toque.ui.MainActivity
@@ -22,6 +23,7 @@ class ToqueApp : Application() {
         private set
     val machine: MachineClient by lazy { MachineClient(this) }
     val recipes: RecipeRepo by lazy { RecipeRepo(this) }
+    val fridge: Fridge by lazy { Fridge(this) }
     val homeAssistant: HomeAssistant by lazy { HomeAssistant(this) }
     val shopping: app.toque.recipes.Shopping by lazy { app.toque.recipes.Shopping(this) }
 

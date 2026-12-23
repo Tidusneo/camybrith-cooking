@@ -18,6 +18,7 @@ import app.toque.ui.ProgressLine
 import app.toque.ui.Screen
 import app.toque.ui.Section
 import app.toque.ui.Ui
+import app.toque.ui.accelerateOnHold
 import app.toque.ui.tap
 
 /** Programmes automatiques de l'appli d'origine : pétrir, vapeur, rissoler (+ Turbo). */
@@ -30,9 +31,12 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     private class Prog(
         val icon: Icon.Kind, val name: String, val text: String,
         var seconds: Int, val min: Int, val max: Int, val step: Int,
+        /** Préchauffage fixe proposé au démarrage (vapeur), en secondes. */
+        val preheatSeconds: Int = 0,
         val make: (Long) -> JobSpec,
     ) {
         lateinit var value: TextView
+        lateinit var finish: TextView
         lateinit var card: LinearLayout
         lateinit var start: View
     }
@@ -43,7 +47,7 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
         Prog(Icon.Kind.STEAM, JobKind.STEAM.label,
             if (SmartProgram.available) tr("Mettez au moins 500 g d'eau dans le bol. 120 °C, brassage doux à vitesse 1 comme l'appli du Smart.")
             else tr("Mettez au moins 500 g d'eau dans le bol. 120 °C, la lame reste immobile."),
-            1200, 300, 3600, 60) { Programs.steam(it) },
+            1200, 300, 3600, 60, preheatSeconds = (Programs.STEAM_PREHEAT_MS / 1000L).toInt()) { Programs.steam(it) },
         Prog(Icon.Kind.FLAME, JobKind.TOAST.label, tr("Dorer oignons, lardons, viandes à 130 °C, avec un brassage doux en sens inverse."),
             420, 180, 840, 30) { Programs.toast(it) },
     )
@@ -75,11 +79,19 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
             }
             card.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(1, 0, 1f))
             val dur = Ui.horizontal(c)
-            dur.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 50) { selected = i; bump(p, -1) })
+            val dec: () -> Unit = { selected = i; bump(p, -1) }
+            val inc: () -> Unit = { selected = i; bump(p, 1) }
+            val minus = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.MINUS, height = 50) { dec() }
+            accelerateOnHold(minus, dec)
+            dur.addView(minus)
             p.value = Ui.text(c, "", 30f, Ui.TEXT, Ui.LIGHT).apply { gravity = Gravity.CENTER }
             dur.addView(p.value, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
-            dur.addView(Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 50) { selected = i; bump(p, 1) })
+            val plus = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 50) { inc() }
+            accelerateOnHold(plus, inc)
+            dur.addView(plus)
             card.addView(dur, Ui.lp(t = 10))
+            p.finish = Ui.text(c, "", 13f, Ui.TEXT2).apply { gravity = Gravity.CENTER }
+            card.addView(p.finish, Ui.lp(Ui.MATCH, Ui.WRAP, t = 5))
             p.start = Ui.button(c, tr("Démarrer"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 58, textSize = 19f) {
                 selected = i
                 a.startJob(p.make(p.seconds * 1000L))
@@ -115,10 +127,40 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     }
 
     private fun refresh() {
+        refreshEnds()
         for ((i, p) in progs.withIndex()) {
             p.value.text = Ui.duration(p.seconds)
             p.card.background = Ui.round(Ui.SURFACE, 24f, if (i == selected) Ui.ACCENT else Ui.SURFACE, 2.5f)
         }
+    }
+
+    /** Heure de fin de chaque programme, recalculée quand l'heure avance. */
+    private fun refreshEnds() {
+        for (p in progs) {
+            p.finish.text = if (p.preheatSeconds > 0) {
+                tr("Fin vers %s · %s avec préchauffage",
+                    Ui.endClock(p.seconds), Ui.endClock(p.seconds + p.preheatSeconds))
+            } else {
+                tr("Fin vers %s", Ui.endClock(p.seconds))
+            }
+        }
+    }
+
+    private val clockTick = object : Runnable {
+        override fun run() {
+            refreshEnds()
+            view.postDelayed(this, 15_000)
+        }
+    }
+
+    override fun onShow() {
+        refreshEnds()
+        view.removeCallbacks(clockTick)
+        view.postDelayed(clockTick, 15_000)
+    }
+
+    override fun onHide() {
+        view.removeCallbacks(clockTick)
     }
 
     override fun onSnapshot(s: Snapshot) {
