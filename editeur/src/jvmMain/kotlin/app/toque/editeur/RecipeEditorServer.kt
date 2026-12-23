@@ -68,7 +68,7 @@ class RecipeEditorServer(private val host: EditorHost, val port: Int = DEFAULT_P
     @Synchronized
     fun start() {
         if (server != null) return
-        val store = RecipeStore(host.dataDir, host.importDir).apply { load() }
+        val store = RecipeStore(host.dataDir, host.importDir, log = host::log).apply { load() }
         val s = embeddedServer(CIO, port = port, host = "0.0.0.0") { editorModule(store, host) }
         s.start(wait = false)
         server = s

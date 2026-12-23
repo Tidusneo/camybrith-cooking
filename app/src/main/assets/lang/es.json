@@ -773,5 +773,13 @@
   "Le plat reste dans le bol à %d °C en remuant de temps en temps. Laissez le couvercle fermé.": "El plato se queda en el vaso a %d °C, removiendo de vez en cuando. Deje la tapa cerrada.",
   "Non merci": "No, gracias",
   "Garder au chaud": "Mantener caliente",
-  "Maintien au chaud pendant %d min": "Manteniendo caliente %d min"
+  "Maintien au chaud pendant %d min": "Manteniendo caliente %d min",
+  "Inverser le capteur du bol": "Invertir el sensor del vaso",
+  "À activer seulement si la ligne ci-dessus annonce le contraire de la réalité, bol en place puis bol retiré.": "Actívelo solo si la línea de arriba indica lo contrario de la realidad, con el vaso puesto y luego quitado.",
+  "Communauté": "Comunidad",
+  "Inclure les recettes de la communauté": "Incluir las recetas de la comunidad",
+  "Recettes publiées par les membres du site, étiquetées « Communauté » : relisez-les avant de cuisiner. Le changement se fait à la prochaine synchronisation.": "Recetas publicadas por los miembros del sitio, con la etiqueta «Comunidad»: léalas antes de cocinar. El cambio se aplica en la próxima sincronización.",
+  "Abandonner": "Abandonar",
+  "Abandonner la recette ?": "¿Abandonar la receta?",
+  "Elle disparaît de l'accueil et reprendra à la première étape la prochaine fois. Un programme déjà lancé continue.": "Desaparece de la pantalla de inicio y la próxima vez empezará desde el primer paso. Un programa ya iniciado continúa."
 }

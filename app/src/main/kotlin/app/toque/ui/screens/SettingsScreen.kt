@@ -196,6 +196,14 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         })
         bowlText = Ui.text(c, "", 15f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }
         safety.addView(bowlText, Ui.lp(t = 6))
+        if (!a.prefs.robotModel.isSmart) {
+            safety.addView(toggle(tr("Inverser le capteur du bol"), a.prefs.invertBowl) { on ->
+                a.prefs.invertBowl = on
+                a.machine.reconfigure { a.refusal(it) }
+            }, Ui.lp(t = 10))
+            safety.addView(Ui.text(c, tr("À activer seulement si la ligne ci-dessus annonce le contraire de la réalité, bol en place puis bol retiré."),
+                15f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 6))
+        }
         safety.addView(toggle(tr("Montée progressive de la vitesse si le contenu est chaud"), a.prefs.hotRamp) { on ->
             a.prefs.hotRamp = on
             a.machine.reconfigure { a.refusal(it) }
@@ -230,6 +238,9 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
         val b1 = Ui.horizontal(c)
         b1.addView(Ui.button(c, tr("Synchroniser"), Ui.Style.PRIMARY, Icon.Kind.SYNC, height = 58) { sync(online = true) }, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
         lidl.addView(b1, Ui.lp(t = 12))
+        lidl.addView(toggle(tr("Inclure les recettes de la communauté"), a.prefs.communityRecipes) { a.prefs.communityRecipes = it }, Ui.lp(t = 10))
+        lidl.addView(Ui.text(c, tr("Recettes publiées par les membres du site, étiquetées « Communauté » : relisez-les avant de cuisiner. Le changement se fait à la prochaine synchronisation."),
+            14f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 6))
         lidl.addView(Ui.text(c, tr("Autre source : les recettes déjà présentes dans l'appli d'origine du robot (remplacent celles du site)."),
             14f, Ui.TEXT3).apply { setLineSpacing(0f, 1.1f) }, Ui.lp(t = 12))
         val b2 = Ui.horizontal(c)

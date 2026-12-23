@@ -33,6 +33,14 @@ class McOnlineTest {
         assertEquals("2025-01-02 10:00:00", McOnline.updatedOf("2025-01-02 10:00:00"))
     }
 
+    @Test fun communityRecipes() {
+        assertTrue(McOnline.listUrl(1).endsWith("filters%5Bsource%5D%5B%5D=official"))
+        assertTrue(McOnline.listUrl(2, McOnline.DEVICE_SMART, McOnline.MEMBER).endsWith("=MC3.0&filters%5Bsource%5D%5B%5D=member"))
+        val r = McOnline.asCommunity(McOnline.parseRecipe(fixture("mc-online-recipe.json"))!!)
+        assertEquals(listOf("Communauté", "Végétarien"), r.tags)
+        assertEquals(r.tags, McOnline.asCommunity(r).tags)
+    }
+
     @Test fun recipe() {
         val r = McOnline.parseRecipe(fixture("mc-online-recipe.json"))!!
         assertEquals("web-900001", r.id)

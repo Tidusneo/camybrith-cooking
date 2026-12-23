@@ -430,7 +430,10 @@ directly in the project's `modules` folder.)
 
 1. On the robot, start the **HTTP File Server** server. On the PC, open its address in the browser
    and **upload** `adb-wifi-ma-cle.zip` with the page's upload button.
-2. In **Magisk**: **Modules** tab, **Install from storage**, choose the ZIP, then **Reboot**.
+2. In **Magisk**: **Modules** tab, **Install from storage** (on some robots, just a **+** button at the
+   top left), choose the ZIP, then **Reboot** from Magisk. Do not use the power switch instead: the
+   module could be lost. If HTTP File Server refuses the upload (error 403), the file already exists:
+   send it under another name.
 3. Once the Monsieur Cuisine app is back, wait **about thirty seconds**.
 
 ### 7.4 Allow root for the computer
@@ -473,7 +476,10 @@ bash outils/installer.sh
 * `installer.sh` asks for the robot's IP address the first time (it is kept in
   `outils/robot.conf`), installs the pilot, grants it root, installs the interface, grants it
   root, has **Android compile it** (one to two minutes, do not open the app meanwhile), then
-  opens it. It ends with "C'est fini" (done).
+  opens it. It also disables the two apps that run **Lidl's system updates**
+  (`com.discovery.systemupdate` and `com.discovery.otaui`), as they can start without asking and
+  remove the root. To leave them alone: `GARDER_MAJ_LIDL=1 bash outils/installer.sh`. It ends with
+  "C'est fini" (done).
 
 Then the boot animation (optional but nice):
 
@@ -553,9 +559,14 @@ From lightest to most complete:
    ~/platform-tools/adb -s 192.168.1.42:5555 uninstall app.toque
    ~/platform-tools/adb -s 192.168.1.42:5555 uninstall app.toque.pilote
    ```
-4. **Remove root**: write your original `boot.img` back with SP Flash Tool (step 6.3 with the
+4. **Turn Lidl's system updates back on** (only if you then remove the root):
+   ```
+   ~/platform-tools/adb -s 192.168.1.42:5555 shell pm enable com.discovery.systemupdate
+   ~/platform-tools/adb -s 192.168.1.42:5555 shell pm enable com.discovery.otaui
+   ```
+5. **Remove root**: write your original `boot.img` back with SP Flash Tool (step 6.3 with the
    original). Magisk and its modules become inactive.
-5. **If something goes badly wrong**, your step 2 backup holds everything needed to bring the
+6. **If something goes badly wrong**, your step 2 backup holds everything needed to bring the
    robot back to its original state. Do not try things at random: ask for help in the project's
    Issues, with a precise description of what happened.
 

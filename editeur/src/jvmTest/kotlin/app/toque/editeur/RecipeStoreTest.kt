@@ -56,6 +56,46 @@ class RecipeStoreTest {
         assertEquals("Soupe", again.get("soup1")!!.title)
     }
 
+    /** adb push garde la date du fichier sur l'ordinateur (issue #15). */
+    @Test fun readsAFileOlderThanTheLastRead() {
+        val imp = importDir()
+        val ed = tmp.newFolder("ed")
+        RecipeStore(ed, imp).load()
+        val late = File(imp, "autre.json").apply { writeText(sample.replace("soup1", "soup2")); setLastModified(1_000_000_000_000L) }
+        val store = RecipeStore(ed, imp).apply { load() }
+        assertNotNull(store.get("soup2"))
+        // Renommé par l'appli après l'import : c'est toujours le même fichier.
+        store.delete("soup2")
+        assertTrue(late.renameTo(File(imp, "autre.json.importe")))
+        assertEquals(null, RecipeStore(ed, imp).apply { load() }.entry("soup2"))
+    }
+
+    @Test fun skipsATooBigOrBrokenFileAndStillStarts() {
+        val imp = importDir()
+        File(imp, "gros.json").writeText(sample.replace("soup1", "soup2") + " ".repeat(5_000))
+        File(imp, "casse.json").writeText("[{")
+        val lines = ArrayList<String>()
+        val ed = tmp.newFolder("ed")
+        val store = RecipeStore(ed, imp, maxImportBytes = { 4_000L }, log = { lines += it }).apply { load() }
+        assertEquals(listOf("soup1"), store.list().map { it.id })
+        assertEquals(2, lines.size)
+        // Pas relus au démarrage suivant.
+        lines.clear()
+        RecipeStore(ed, imp, maxImportBytes = { 4_000L }, log = { lines += it }).load()
+        assertEquals(emptyList<String>(), lines)
+    }
+
+    @Test fun updateFromTheOldMarkerKeepsEditedRecipes() {
+        val imp = importDir()
+        val ed = tmp.newFolder("ed")
+        val store = RecipeStore(ed, imp).apply { load() }
+        store.save(store.get("soup1")!!.copy(title = "Soupe"))
+        // Comme avec la 1.5.5 : une seule date, pas de liste.
+        assertTrue(File(ed, ".lus").delete())
+        File(ed, ".lu").apply { createNewFile(); setLastModified(System.currentTimeMillis() + 60_000) }
+        assertEquals("Soupe", RecipeStore(ed, imp).apply { load() }.get("soup1")!!.title)
+    }
+
     @Test fun keepsUnknownFieldsAndWritesTheDocumentedFormat() {
         val dir = tmp.newFolder("ed")
         val store = RecipeStore(dir, importDir()).apply { load() }

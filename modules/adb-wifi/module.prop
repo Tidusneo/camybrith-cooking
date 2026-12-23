@@ -1,6 +1,6 @@
 id=toque_adb_wifi
 name=ADB Wi-Fi (Toque)
-version=2
-versionCode=2
+version=3
+versionCode=3
 author=Camybrith Cooking
 description=Active ADB sur le réseau (port 5555) à chaque démarrage et autorise les clés listées dans adb_keys. Les autres ordinateurs doivent toujours être acceptés sur l'écran du robot.

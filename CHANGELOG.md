@@ -2,7 +2,7 @@
 
 🇫🇷 Français, puis 🇬🇧 English.
 
-## Prochaine version (bêta)
+## 1.6.0
 
 ### Portions, maintien au chaud et liste de courses
 
@@ -19,6 +19,37 @@
   additionnés (« 250 g » + « 0,3 kg » de farine = « 550 g »), on coche ce qu'on a déjà, et la liste
   passe sur le téléphone par QR code. Home Assistant reçoit aussi la liste (capteur *Shopping list*).
 
+### Mon frigo et recettes de la communauté
+
+* **Mon frigo** : touche ce que tu as, rayon par rayon, et l'appli montre les recettes dont tous les
+  ingrédients sont sélectionnés, puis celles où il manque une ou deux choses. Accès depuis l'accueil,
+  où les favoris restent à un appui. En français seulement. D'après Bae best bae cuisine (@rhaiza93).
+  Merci à @pierredf31-tech (PR #24).
+* **Recettes de la communauté** : Réglages › Recettes Lidl › « Inclure les recettes de la communauté »
+  ajoute les recettes publiées par les membres de monsieur-cuisine.com, étiquetées « Communauté ».
+  Désactivé par défaut. Merci à @ShonoxyX (issue #8).
+* **Abandonner une recette** : nouveau bouton sur la carte « En cours » de l'accueil (issue #7).
+* **Programmes** : appui long sur − et + pour aller plus vite, et heure de fin estimée. Merci à
+  @miguelangellv (PR #18).
+* **Carte Home Assistant** aux couleurs de Camybrith, dans `home-assistant/`. Merci à
+  @pierredf31-tech (PR #25).
+* **Son « compte »** (sons personnels) : un compte à rebours calé pour finir avec le programme.
+* **Recevoir les bêtas** : Réglages › Mises à jour, pour essayer les versions de test. Désactivé par
+  défaut.
+
+### Corrections
+
+* **Monsieur Cuisine Connect** : la molette est reconnue sans réglage, et une option remet dans le bon
+  sens un capteur de bol inversé (Réglages › Sécurité). Merci à @theTitanhunter (issue #26).
+* **Éditeur de recettes** : les fichiers envoyés avec `adb push` sont tous repris, quelle que soit leur
+  date. Un fichier trop gros ou illisible est ignoré et noté au journal au lieu de bloquer l'éditeur,
+  et l'appli dispose de plus de mémoire. Merci à @ShonoxyX (issue #15).
+* **Horloge de l'accueil** : plus de plantage possible juste après une mise à jour (issue #15).
+* **Installation** : `installer.sh` bloque les mises à jour système de Lidl, qui effaceraient le root ;
+  la clé ADB créée sous Windows est bien lue ; une coupure de courant juste après l'installation ne la
+  fait plus perdre (issue #7).
+* **Allemand** : traductions corrigées. Merci à @theTitanhunter (PR #27).
+
 🇬🇧
 
 ### Servings, keep warm and shopping list
@@ -33,6 +64,31 @@
   screen from the recipes. Ingredients from several recipes are grouped and added up ("250 g" +
   "0.3 kg" flour = "550 g"), you tick what you already have, and the list goes to your phone with a QR
   code. Home Assistant also receives the list (*Shopping list* sensor).
+
+### My fridge and community recipes
+
+* **My fridge** (French only for now): pick what you have and see the recipes you can cook, then those
+  missing one or two things. Adapted from Bae best bae cuisine (@rhaiza93). Thanks to
+  @pierredf31-tech (PR #24).
+* **Community recipes**: Settings › Lidl recipes › "Include community recipes" adds the recipes published
+  by members of monsieur-cuisine.com, tagged "Community". Off by default. Thanks to @ShonoxyX (issue #8).
+* **Discard a recipe**: new button on the "In progress" card of the home screen (issue #7).
+* **Programs**: hold − or + to go faster, and an estimated end time. Thanks to @miguelangellv (PR #18).
+* **Home Assistant card** in Camybrith's style, in `home-assistant/`. Thanks to @pierredf31-tech (PR #25).
+* **"compte" sound** (personal sounds): a countdown timed to end with the program.
+* **Get beta versions**: Settings › Updates, to try test versions. Off by default.
+
+### Fixes
+
+* **Monsieur Cuisine Connect**: the knob works without any setting, and an option corrects an inverted
+  bowl sensor (Settings › Safety). Thanks to @theTitanhunter (issue #26).
+* **Recipe editor**: files sent with `adb push` are all picked up, whatever their date. A file that is too
+  big or unreadable is skipped and logged instead of blocking the editor, and the app gets more memory.
+  Thanks to @ShonoxyX (issue #15).
+* **Home screen clock**: no more possible crash right after an update (issue #15).
+* **Installation**: `installer.sh` blocks Lidl's system updates, which would remove the root; an ADB key
+  created on Windows is read properly; a power cut right after installing no longer loses it (issue #7).
+* **German**: corrected translations. Thanks to @theTitanhunter (PR #27).
 
 ## 1.5.5
 

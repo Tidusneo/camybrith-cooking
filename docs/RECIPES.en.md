@@ -98,6 +98,7 @@ phone instead of preparing `data.json` by hand.
    (for example `K7M4-Q9TX`).
 2. Scan the QR code with your phone: the page opens already signed in. Otherwise, open the address
    in a browser on the same Wi-Fi network and enter the key (dashes, spaces and case don't matter).
+   HTTP File Server uses the same port 8080: stop it before enabling the editor.
 3. The list shows the recipes already written (including those imported earlier with `data.json`).
    Create one or open one to edit it: details, ingredients (one per line), photo, and the steps,
    grouped in optional parts. For each step, choose **Without the robot**, **With the robot** (the

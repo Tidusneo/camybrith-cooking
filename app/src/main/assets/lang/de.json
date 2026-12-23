@@ -768,5 +768,13 @@
   "Le plat reste dans le bol à %d °C en remuant de temps en temps. Laissez le couvercle fermé.": "Das Gericht bleibt bei %d °C im Topf und wird ab und zu gerührt. Lassen Sie den Deckel geschlossen.",
   "Non merci": "Nein danke",
   "Garder au chaud": "Warmhalten",
-  "Maintien au chaud pendant %d min": "Warmhalten für %d Min."
+  "Maintien au chaud pendant %d min": "Warmhalten für %d Min.",
+  "Inverser le capteur du bol": "Topfsensor umkehren",
+  "À activer seulement si la ligne ci-dessus annonce le contraire de la réalité, bol en place puis bol retiré.": "Nur einschalten, wenn die Zeile oben das Gegenteil anzeigt, erst mit eingesetztem, dann mit entferntem Topf.",
+  "Communauté": "Community",
+  "Inclure les recettes de la communauté": "Community-Rezepte einbeziehen",
+  "Recettes publiées par les membres du site, étiquetées « Communauté » : relisez-les avant de cuisiner. Le changement se fait à la prochaine synchronisation.": "Von Mitgliedern der Website veröffentlichte Rezepte, mit „Community“ gekennzeichnet: Bitte vor dem Kochen durchlesen. Die Änderung gilt ab der nächsten Synchronisierung.",
+  "Abandonner": "Verwerfen",
+  "Abandonner la recette ?": "Rezept verwerfen?",
+  "Elle disparaît de l'accueil et reprendra à la première étape la prochaine fois. Un programme déjà lancé continue.": "Es verschwindet vom Startbildschirm und beginnt beim nächsten Mal wieder mit dem ersten Schritt. Ein bereits laufendes Programm läuft weiter."
 }

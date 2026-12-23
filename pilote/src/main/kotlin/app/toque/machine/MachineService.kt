@@ -123,7 +123,7 @@ class MachineService : Service() {
                 ({ SimTransport(board) })
             }
         }
-        val ctl = ControllerConfig(requireBowl = cfg.requireBowl, hotRamp = cfg.hotRamp)
+        val ctl = ControllerConfig(requireBowl = cfg.requireBowl, hotRamp = cfg.hotRamp, invertBowl = cfg.invertBowl)
         val l = MachineLoop(
             transportFactory = factory,
             config = ctl,

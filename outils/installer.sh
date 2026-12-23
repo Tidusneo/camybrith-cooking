@@ -86,8 +86,24 @@ else
   echo "4/5  Version prudente : pas de compilation."
 fi
 
+# Mises à jour système de Lidl (Smart) : elles effaceraient le root. L'appli d'origine peut les lancer
+# sans rien demander, on désactive donc les deux applis qui s'en chargent (réversible).
+# GARDER_MAJ_LIDL=1 bash outils/installer.sh pour ne pas y toucher.
+if [ -z "${GARDER_MAJ_LIDL:-}" ]; then
+  for p in com.discovery.systemupdate com.discovery.otaui; do
+    $A shell pm list packages -e "$p" 2>/dev/null | tr -d '\r' | grep -qx "package:$p" || continue
+    if $A shell "su -c 'pm disable-user --user 0 $p'" 2>/dev/null | grep -q "disabled"; then
+      echo "     Mises à jour système de Lidl bloquées ($p). Pour les remettre : adb shell pm enable $p"
+    else
+      echo "     Pas pu désactiver $p : refuse toute mise à jour système proposée par le robot."
+    fi
+  done
+fi
+
 echo "5/5  Ouverture…"
 $A shell am start -n app.toque/.ui.MainActivity >/dev/null
 echo "     Interface : $($A shell dumpsys package app.toque | tr -d '\r' | grep -m1 -o 'versionName=.*')"
 echo "     Pilote    : $($A shell dumpsys package app.toque.pilote | tr -d '\r' | grep -m1 -o 'versionName=.*')"
+# Tout écrire sur le stockage : une coupure de courant juste après peut sinon faire perdre l'installation.
+$A shell "su -c sync" >/dev/null 2>&1 || true
 echo "C'est fini. Fais maintenant le premier essai décrit dans le guide (étape 9)."

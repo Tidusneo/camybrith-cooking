@@ -55,7 +55,7 @@ class MachineClient(private val context: Context) {
         val p = Prefs(context)
         return PilotConfig(
             mode = p.mode.key, model = p.robotModel.key, twinHost = p.twinHost, twinPort = p.twinPort,
-            serialDevice = p.serialDevice, vendorPackage = p.vendorPackage, requireBowl = p.requireBowl, hotRamp = p.hotRamp,
+            serialDevice = p.serialDevice, vendorPackage = p.vendorPackage, requireBowl = p.requireBowl, hotRamp = p.hotRamp, invertBowl = p.invertBowl,
         )
     }
 

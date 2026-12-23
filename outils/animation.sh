@@ -18,7 +18,10 @@ case "${1:-}" in
     $A shell "su -c 'magisk --install-module /data/local/tmp/camybrith_animation.zip'" 2>&1 | tr -d '\r' | tail -2 | sed 's/^/  /'
     $A shell "rm -f /data/local/tmp/camybrith_animation.zip"
     if $A shell "su -c 'ls /data/adb/modules_update/$ID /data/adb/modules/$ID'" >/dev/null 2>&1; then
+      # Sans ça, une coupure de courant dans la minute qui suit peut faire disparaître le module.
+      $A shell "su -c sync" >/dev/null 2>&1 || true
       echo "Animation installée : elle s'affichera au prochain démarrage du robot."
+      echo "Pour redémarrer, préfère cette commande à l'interrupteur : $A reboot"
     else
       echo "Magisk n'a pas installé le module. Installe le ZIP à la main : Magisk > Modules > Installer depuis le stockage."
       exit 1

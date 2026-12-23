@@ -61,6 +61,8 @@ The app starts in **Demo** mode. For the real motor, **one hand on the main swit
 4. Open the lid during a test: the motor stops and the app pauses.
 5. 30 s at 37 °C, speed 1, with a little water: the temperature rises.
 6. Scale: put an object of known weight on it.
+7. Bowl sensor: **Settings**, **Safety** shows whether the bowl is detected. If it says the opposite of
+   what you see, turn on **Invert the bowl sensor**. Check it before enabling "Require bowl detection".
 
 **At the slightest odd behavior**: switch off at the main switch, go back to **Demo**, and open an
 Issue with the log (**Settings**, **Tools**, **Log**).

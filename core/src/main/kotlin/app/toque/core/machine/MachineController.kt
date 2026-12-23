@@ -83,6 +83,8 @@ class ControllerConfig(
     val hotRamp: Boolean = true,
     /** Exiger le capteur du bol (bit NTC) avant tout démarrage. */
     val requireBowl: Boolean = false,
+    /** Capteur du bol lu à l'envers : certains Connect mettent le bit quand le bol est retiré. */
+    val invertBowl: Boolean = false,
 )
 
 /**
@@ -339,9 +341,12 @@ class MachineController(
         }
         if (t.lidOpen) v += Violation("lid", tr("Fermez et verrouillez le couvercle"))
         if (t.errorDetected) v += Violation("board_error", Mcc.boardErrorMessage(t.errorCode))
-        if (config.requireBowl && !t.bowlNtcDetected) v += Violation("bowl", tr("Bol non détecté"))
+        if (config.requireBowl && !bowlPresent(t)) v += Violation("bowl", tr("Bol non détecté"))
         return v
     }
+
+    /** Bol en place d'après la base, en tenant compte du sens réglé pour ce robot. */
+    private fun bowlPresent(t: Telemetry): Boolean = t.bowlNtcDetected != config.invertBowl
 
     private fun actualTemp(): Int? = latest?.actualTemperature
 
@@ -659,7 +664,7 @@ class MachineController(
             scaleStable = t?.scaleStable ?: false,
             scaleState = t?.androidScaleState ?: "",
             lidOpen = t?.lidOpen ?: false,
-            bowlDetected = t?.bowlNtcDetected ?: false,
+            bowlDetected = t != null && bowlPresent(t),
             motorOn = t?.motorOn ?: false,
             heaterOn = t?.heaterOn ?: false,
             boardErrorCode = if (t?.errorDetected == true) t.errorCode else 0,

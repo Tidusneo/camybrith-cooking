@@ -62,6 +62,9 @@ L'appli démarre en mode **Démo**. Pour le vrai moteur, **une main sur l'interr
 4. Ouvre le couvercle pendant un essai : le moteur s'arrête et l'appli se met en pause.
 5. 30 s à 37 °C, vitesse 1, avec un peu d'eau : la température monte.
 6. Balance : pose un objet de poids connu.
+7. Capteur du bol : **Réglages**, **Sécurité** indique « bol détecté » ou « bol NON détecté ». Si c'est
+   l'inverse de la réalité, active **Inverser le capteur du bol**. Vérifie-le avant d'activer « Exiger la
+   détection du bol ».
 
 **Au moindre comportement anormal** : coupe l'interrupteur principal, repasse en **Démo**, et
 ouvre une Issue avec le journal (**Réglages**, **Outils**, **Journal**).

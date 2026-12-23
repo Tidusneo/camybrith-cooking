@@ -435,8 +435,10 @@ directement dans le dossier `modules` du projet.)
 
 1. Sur le robot, démarre le serveur de **HTTP File Server**. Sur le PC, ouvre son adresse dans le
    navigateur et **envoie** `adb-wifi-ma-cle.zip` avec le bouton d'envoi de la page.
-2. Dans **Magisk** : onglet **Modules**, **Installer depuis le stockage**, choisis le ZIP, puis
-   **Redémarrer**.
+2. Dans **Magisk** : onglet **Modules**, **Installer depuis le stockage** (sur certains robots, juste
+   un bouton **+** en haut à gauche), choisis le ZIP, puis **Redémarrer** depuis Magisk. Ne coupe pas
+   l'interrupteur à la place : le module pourrait disparaître.
+   Si HTTP File Server refuse l'envoi (erreur 403), le fichier existe déjà : renvoie-le sous un autre nom.
 3. Quand l'appli Monsieur Cuisine est revenue, attends **une trentaine de secondes**.
 
 ### 7.4 Autoriser le root pour l'ordinateur
@@ -480,7 +482,9 @@ bash outils/installer.sh
 * `installer.sh` te demande la première fois l'adresse IP du robot (elle est gardée dans
   `outils/robot.conf`), installe le pilote, lui accorde le root, installe l'interface, lui accorde
   le root, la fait **compiler par Android** (une à deux minutes, n'ouvre pas l'appli pendant ce
-  temps), puis l'ouvre.
+  temps), puis l'ouvre. Il désactive aussi les deux applis qui lancent les **mises à jour système de
+  Lidl** (`com.discovery.systemupdate` et `com.discovery.otaui`), car elles peuvent partir sans rien
+  demander et effacer le root. Pour ne pas y toucher : `GARDER_MAJ_LIDL=1 bash outils/installer.sh`.
 
 Ensuite, l'animation de démarrage (facultatif mais joli) :
 
@@ -563,9 +567,14 @@ Du plus léger au plus complet :
    ~/platform-tools/adb -s 192.168.1.42:5555 uninstall app.toque
    ~/platform-tools/adb -s 192.168.1.42:5555 uninstall app.toque.pilote
    ```
-4. **Retirer le root** : réécris ton `boot.img` d'origine avec SP Flash Tool (étape 6.3 avec
+4. **Remettre les mises à jour système de Lidl** (seulement si tu retires ensuite le root) :
+   ```
+   ~/platform-tools/adb -s 192.168.1.42:5555 shell pm enable com.discovery.systemupdate
+   ~/platform-tools/adb -s 192.168.1.42:5555 shell pm enable com.discovery.otaui
+   ```
+5. **Retirer le root** : réécris ton `boot.img` d'origine avec SP Flash Tool (étape 6.3 avec
    l'original). Magisk et ses modules deviennent inactifs.
-5. **En cas de gros pépin**, ta sauvegarde de l'étape 2 contient tout ce qu'il faut pour remettre
+6. **En cas de gros pépin**, ta sauvegarde de l'étape 2 contient tout ce qu'il faut pour remettre
    le robot dans son état d'origine. Ne tente rien au hasard : demande de l'aide dans les Issues
    du projet, avec une description précise de ce qui s'est passé.
 

@@ -793,5 +793,13 @@
   "Tous les ingrédients sélectionnés (%d)": "All ingredients selected (%d)",
   "Il manque 1 ou 2 choses (%d)": "1 or 2 things missing (%d)",
   "3 ou 4 choses (%d)": "3 or 4 things (%d)",
-  "Aucune recette ici pour l'instant.": "No recipe here yet."
+  "Aucune recette ici pour l'instant.": "No recipe here yet.",
+  "Inverser le capteur du bol": "Invert the bowl sensor",
+  "À activer seulement si la ligne ci-dessus annonce le contraire de la réalité, bol en place puis bol retiré.": "Turn this on only if the line above says the opposite of what you see, with the bowl in place and then removed.",
+  "Communauté": "Community",
+  "Inclure les recettes de la communauté": "Include community recipes",
+  "Recettes publiées par les membres du site, étiquetées « Communauté » : relisez-les avant de cuisiner. Le changement se fait à la prochaine synchronisation.": "Recipes published by members of the site, tagged “Community”: read them through before cooking. The change applies at the next sync.",
+  "Abandonner": "Discard",
+  "Abandonner la recette ?": "Discard this recipe?",
+  "Elle disparaît de l'accueil et reprendra à la première étape la prochaine fois. Un programme déjà lancé continue.": "It disappears from the home screen and will start again from the first step next time. A program already running continues."
 }

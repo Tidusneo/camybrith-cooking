@@ -13,7 +13,7 @@ added=0
 if [ -s "$MODDIR/adb_keys" ]; then
   mkdir -p /data/misc/adb
   [ -f "$KEYS" ] || touch "$KEYS"
-  while IFS= read -r key; do
+  while IFS= read -r key || [ -n "$key" ]; do
     [ -n "$key" ] || continue
     if ! grep -qF "${key%% *}" "$KEYS"; then
       echo "$key" >> "$KEYS"
