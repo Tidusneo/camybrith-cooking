@@ -12,7 +12,7 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK,
-        CHEVRON, LINK, INFO, POT, TIMER, GRID, SLIDERS, HAT, FORWARD, BLADE, PLATE, DROP, CHEVRON_DOWN, FRIDGE,
+        CHEVRON, LINK, INFO, POT, TIMER, GRID, SLIDERS, HAT, FORWARD, BLADE, PLATE, DROP, CHEVRON_DOWN, FRIDGE, CLOUD,
     }
 
     /** Épaisseur du trait, en unités de la grille 24 × 24. */
@@ -184,6 +184,18 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
                 canvas.drawLine(9f, 5.5f, 9f, 6.8f, stroke); canvas.drawLine(9f, 12.8f, 9f, 16f, stroke)
             }
             Kind.CHEVRON_DOWN -> { p.moveTo(5f, 9f); p.lineTo(12f, 16f); p.lineTo(19f, 9f); canvas.drawPath(p, stroke) }
+            Kind.CLOUD -> {
+                p.moveTo(6.5f, 18.5f)
+                p.lineTo(17.5f, 18.5f)
+                p.cubicTo(20f, 18.5f, 21.5f, 16.8f, 21.5f, 14.5f)
+                p.cubicTo(21.5f, 12.4f, 19.9f, 10.7f, 17.8f, 10.5f)
+                p.cubicTo(17.2f, 7.2f, 14.4f, 5f, 11.2f, 5f)
+                p.cubicTo(7.7f, 5f, 5f, 7.6f, 4.7f, 11f)
+                p.cubicTo(3.1f, 11.6f, 2.2f, 13.1f, 2.2f, 14.8f)
+                p.cubicTo(2.2f, 16.9f, 4f, 18.5f, 6.5f, 18.5f)
+                p.close()
+                canvas.drawPath(p, stroke)
+            }
             Kind.POT -> {
                 rect.set(4f, 9f, 20f, 20f); canvas.drawRoundRect(rect, 3f, 3f, stroke)
                 canvas.drawLine(2f, 11f, 4f, 11f, stroke); canvas.drawLine(20f, 11f, 22f, 11f, stroke)
