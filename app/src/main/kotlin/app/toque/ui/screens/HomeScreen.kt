@@ -186,7 +186,9 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         body.addView(segs, Ui.lp(b = 12))
         val row = Ui.horizontal(c)
         row.addView(Ui.button(c, tr("Reprendre"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 44, textSize = 16f) { resume(id) })
-        row.addView(Ui.button(c, tr("Abandonner"), Ui.Style.GHOST, height = 44, textSize = 16f) { abandon() }, Ui.lp(Ui.WRAP, Ui.WRAP, l = 6))
+        // Une croix : la carte est trop étroite pour un deuxième texte.
+        row.addView(Ui.button(c, "", Ui.Style.GHOST, Icon.Kind.CLOSE, height = 44, textSize = 16f) { abandon() }
+            .apply { contentDescription = tr("Abandonner") }, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
         body.addView(row)
         card.addView(body, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
         card.isClickable = true

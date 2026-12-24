@@ -28,7 +28,7 @@
 * **Recettes de la communauté** : Réglages › Recettes Lidl › « Inclure les recettes de la communauté »
   ajoute les recettes publiées par les membres de monsieur-cuisine.com, étiquetées « Communauté ».
   Désactivé par défaut. Merci à @ShonoxyX (issue #8).
-* **Abandonner une recette** : nouveau bouton sur la carte « En cours » de l'accueil (issue #7).
+* **Abandonner une recette** : nouvelle croix sur la carte « En cours » de l'accueil (issue #7).
 * **Programmes** : appui long sur − et + pour aller plus vite, et heure de fin estimée. Merci à
   @miguelangellv (PR #18).
 * **Carte Home Assistant** aux couleurs de Camybrith, dans `home-assistant/`. Merci à
@@ -72,7 +72,7 @@
   @pierredf31-tech (PR #24).
 * **Community recipes**: Settings › Lidl recipes › "Include community recipes" adds the recipes published
   by members of monsieur-cuisine.com, tagged "Community". Off by default. Thanks to @ShonoxyX (issue #8).
-* **Discard a recipe**: new button on the "In progress" card of the home screen (issue #7).
+* **Discard a recipe**: new cross on the "In progress" card of the home screen (issue #7).
 * **Programs**: hold − or + to go faster, and an estimated end time. Thanks to @miguelangellv (PR #18).
 * **Home Assistant card** in Camybrith's style, in `home-assistant/`. Thanks to @pierredf31-tech (PR #25).
 * **"compte" sound** (personal sounds): a countdown timed to end with the program.

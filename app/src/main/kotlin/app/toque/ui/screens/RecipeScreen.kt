@@ -76,7 +76,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         actions.addView(Ui.button(c, tr("Cuisiner"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 60, textSize = 20f) {
             a.push(CookScreen(a, shown, 0))
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
-        val shopButton = Ui.button(c, tr("Courses"), Ui.Style.SECONDARY, Icon.Kind.PLUS, height = 60, textSize = 17f) { addToShopping() }
+        val shopButton = Ui.button(c, tr("Courses"), Ui.Style.SECONDARY, height = 60, textSize = 16f) { addToShopping() }
         shopButton.contentDescription = tr("Ajouter à la liste de courses")
         if (recipe.ingredients.isNotEmpty()) actions.addView(shopButton, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
         favButton = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.STAR, height = 60, textSize = 22f) { toggleFavorite() }
