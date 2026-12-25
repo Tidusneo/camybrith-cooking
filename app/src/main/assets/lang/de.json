@@ -538,7 +538,7 @@
   "Mise en veille de l'écran": "Bildschirmruhe",
   "Jamais": "Nie",
   "%d min": "%d Min.",
-  "Sans cuisson en cours, l'écran s'éteint après ce délai. Touchez l'écran ou tournez la molette pour le rallumer.": "Wenn gerade nicht gekocht wird, wird der Bildschirm nach dieser Zeit dunkel. Bildschirm berühren oder Drehknopf drehen, um ihn zu wecken.",
+  "Sans cuisson en cours, l'écran s'éteint complètement après ce délai. Tournez ou appuyez sur la molette pour le rallumer.": "Wenn gerade nicht gekocht wird, wird der Bildschirm nach dieser Zeit vollständig ausgeschaltet. Zum Aufwecken den Drehknopf drehen oder drücken.",
   "Couleurs sur la molette": "Farben am Drehknopf",
   "Rouge : un problème. Orange : en pause. Vert : à vous de jouer. Cyan : en cours.": "Rot: ein Problem. Orange: pausiert. Grün: Sie sind dran. Cyan: läuft.",
   "Molette pendant la veille": "Drehknopf während der Bildschirmruhe",

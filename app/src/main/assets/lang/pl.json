@@ -538,7 +538,7 @@
   "Mise en veille de l'écran": "Wygaszanie ekranu",
   "Jamais": "Nigdy",
   "%d min": "%d min",
-  "Sans cuisson en cours, l'écran s'éteint après ce délai. Touchez l'écran ou tournez la molette pour le rallumer.": "Gdy nic się nie gotuje, ekran wyłącza się po tym czasie. Dotknij ekranu lub przekręć pokrętło, aby go wybudzić.",
+  "Sans cuisson en cours, l'écran s'éteint complètement après ce délai. Tournez ou appuyez sur la molette pour le rallumer.": "Gdy nic się nie gotuje, ekran wyłącza się całkowicie po tym czasie. Przekręć lub naciśnij pokrętło, aby go wybudzić.",
   "Couleurs sur la molette": "Kolory na pokrętle",
   "Rouge : un problème. Orange : en pause. Vert : à vous de jouer. Cyan : en cours.": "Czerwony: problem. Pomarańczowy: pauza. Zielony: Twoja kolej. Cyjanowy: w trakcie.",
   "Molette pendant la veille": "Pokrętło podczas wygaszenia",
