@@ -244,7 +244,7 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         } else if (fridgeTile != null) {
             shortcuts.addView(fridgeTile, LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
         } else {
-            shortcuts.addView(quick(Icon.Kind.BOOK, tr("Recettes"), if (n > 0) tr("%s recettes Lidl", String.format(I18n.locale, "%,d", n))
+            shortcuts.addView(quick(Icon.Kind.BOOK, tr("Recettes"), if (n > 0) tr("%s recettes", String.format(I18n.locale, "%,d", n))
                 else tr("Recettes Lidl"), Ui.ACCENT, Ui.ACCENT_SOFT) { openRecipes(false) },
                 LinearLayout.LayoutParams(0, Ui.MATCH, 1f).apply { rightMargin = gap })
         }
