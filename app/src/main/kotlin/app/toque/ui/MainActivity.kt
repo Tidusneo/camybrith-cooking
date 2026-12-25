@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -63,9 +64,14 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
 
     // ------------------------------------------------------------------ veille de l'écran
-    private lateinit var sleepView: View
-    private var lastActivityMs = System.currentTimeMillis()
-    private var sleeping = false
+    /**
+     * Demande la veille de l'appareil à Android (touche « veille ») : l'écran et le rétroéclairage
+     * sont coupés par le système, sans écriture debugfs. Remplaçable pour les tests.
+     */
+    var requestDeviceSleep: () -> Boolean = { RootShell.run("input keyevent 223", 5000).ok }
+    private var lastActivityUptime = SystemClock.elapsedRealtime()
+    var sleeping: Boolean = false
+        private set
     /** Le geste qui réveille l'écran ne doit pas aussi appuyer sur un bouton. */
     private var swallowGesture = false
     private var lastWeightG = Int.MIN_VALUE
@@ -78,26 +84,36 @@ class MainActivity : Activity() {
     private var cuePlayed = false
     private val sleepCheck = object : Runnable {
         override fun run() {
-            val min = prefs.screenSleepMin
-            val s = snapshot
-            val keepAwake = s.busy || s.faultCode.isNotEmpty() || s.turboActive
-            if (keepAwake) lastActivityMs = System.currentTimeMillis()
-            if (!sleeping && min > 0 && System.currentTimeMillis() - lastActivityMs >= min * 60_000L) sleepScreen()
+            checkSleep()
             main.postDelayed(this, 10_000)
         }
     }
 
-    private fun noteActivity() {
-        lastActivityMs = System.currentTimeMillis()
+    /** Coupe l'écran par Android après l'inactivité choisie ; jamais pendant un programme ou une alerte. */
+    fun checkSleep() {
+        val min = prefs.screenSleepMin
+        val s = snapshot
+        val keepAwake = s.busy || s.faultCode.isNotEmpty() || s.turboActive
+        if (keepAwake) lastActivityUptime = SystemClock.elapsedRealtime()
+        if (!sleeping && min > 0 && SystemClock.elapsedRealtime() - lastActivityUptime >= min * 60_000L) sleepScreen()
     }
 
-    private fun sleepScreen() {
+    private fun noteActivity() {
+        lastActivityUptime = SystemClock.elapsedRealtime()
+    }
+
+    /**
+     * Demande la veille à Android : en cas de refus on reste allumé (le faux sommeil par
+     * superposition donnait un écran noir).
+     */
+    fun sleepScreen() {
         if (sleeping) return
+        if (!requestDeviceSleep()) {
+            app.log.write("veille", "demande de veille refusée")
+            return
+        }
         sleeping = true
         app.log.write("veille", "écran éteint après ${prefs.screenSleepMin} min")
-        sleepView.visibility = View.VISIBLE
-        sleepView.bringToFront()
-        window.attributes = window.attributes.apply { screenBrightness = 0f }
         when (prefs.knobStandby) {
             "veilleuse" -> KnobLight.start(KnobLight.NIGHT_LEVEL)
             "eteint" -> KnobLight.start(0)
@@ -116,11 +132,7 @@ class MainActivity : Activity() {
         }
         if (!sleeping) return
         sleeping = false
-        sleepView.visibility = View.GONE
         KnobLight.stop()
-        window.attributes = window.attributes.apply {
-            screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-        }
     }
 
     /**
@@ -194,11 +206,6 @@ class MainActivity : Activity() {
         overlay = FrameLayout(this)
         overlay.visibility = View.GONE
         root.addView(overlay, Ui.flp())
-        sleepView = View(this).apply {
-            setBackgroundColor(android.graphics.Color.BLACK)
-            visibility = View.GONE
-        }
-        root.addView(sleepView, Ui.flp())
         setContentView(root)
 
         // Recettes déposées dans le dossier d'import (Thermomix…) : importées à l'ouverture, une fois
@@ -312,6 +319,9 @@ class MainActivity : Activity() {
     override fun onStart() {
         if (preparing) { super.onStart(); return }
         super.onStart()
+        // L'appui sur la molette qui sort d'Android la veille n'atteint jamais l'activité :
+        // onStart est le seul point de reprise fiable.
+        if (sleeping) wakeScreen("reprise")
         unsubscribe = app.machine.onSnapshot { s -> dispatchSnapshot(s) }
         unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
         main.removeCallbacks(themeCheck)
@@ -394,7 +404,8 @@ class MainActivity : Activity() {
         main.removeCallbacks(themeCheck)
         main.removeCallbacks(sleepCheck)
         // Une recréation (thème, langue) n'est pas un vrai passage en arrière-plan : pas de réveil (issue #20).
-        if (!isChangingConfigurations) wakeScreen("appli en arrière-plan")
+        // Une demande de veille endort déjà l'écran : le passage en arrière-plan ne l'annule pas.
+        if (!sleeping && !isChangingConfigurations) wakeScreen("appli en arrière-plan")
         KnobLight.release()
         super.onStop()
     }

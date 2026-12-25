@@ -131,9 +131,9 @@ class Prefs(context: Context) {
         }
 
     /**
-     * Mise en veille de l'écran, en minutes sans toucher l'écran ni la molette (0 : jamais). Le robot
-     * n'a pas de bouton pour rallumer un écran éteint par Android : c'est l'appli qui le met au noir,
-     * rétroéclairage au minimum, et un appui ou un tour de molette le rallume.
+     * Mise en veille de l'écran, en minutes sans activité (0 : jamais). Passé ce délai, l'appli
+     * demande la veille à Android : l'écran et son rétroéclairage sont coupés, et seul un tour de
+     * molette réveille le robot.
      */
     var screenSleepMin: Int
         get() = p.getInt("screenSleepMin", 5)
