@@ -322,7 +322,7 @@
   "Poids à atteindre": "Waga docelowa",
   "Pont série arrêté (code %d) %s": "Port szeregowy zatrzymany (kod %d) %s",
   "Pour %d %s": "Dla %d %s",
-  "Pour mettre vos propres sons, déposez dans %s des fichiers .wav, .ogg ou .mp3 nommés demarrage, debut, fin, recette, alerte, pause, appui, pesee ou trop, puis rechargez.": "Aby użyć własnych dźwięków, umieść w %s pliki .wav, .ogg lub .mp3 o nazwach demarrage, debut, fin, recette, alerte, pause, appui, pesee lub trop, a następnie przeładuj.",
+  "Pour mettre vos propres sons, déposez dans %s des fichiers .wav, .ogg ou .mp3 nommés demarrage, debut, fin, recette, alerte, pause, appui, pesee, trop ou compte, puis rechargez.": "Aby użyć własnych dźwięków, umieść w %s pliki .wav, .ogg lub .mp3 o nazwach demarrage, debut, fin, recette, alerte, pause, appui, pesee, trop lub compte, a następnie przeładuj.",
   "Presque : %d g": "Prawie: jeszcze %d g",
   "Presque : %s": "Prawie: jeszcze %s",
   "Programme": "Program",
@@ -802,5 +802,10 @@
   "Refroidissement : %s": "Chłodzenie: %s",
   "moteur %s / %s": "silnik %s / %s",
   "Activer le serveur MCP": "Włącz serwer MCP",
-  "Serveur MCP : %s (même clé d'accès)": "Serwer MCP: %s (ten sam klucz dostępu)"
+  "Serveur MCP : %s (même clé d'accès)": "Serwer MCP: %s (ten sam klucz dostępu)",
+  "%s bêta (%s)": "%s beta (%s)",
+  "Compte à rebours : fichier illisible, ignoré.": "Odliczanie: nieczytelny plik, pominięty.",
+  "Compte à rebours : il part à %s s de la fin.": "Odliczanie: startuje %s s przed końcem.",
+  "Recevoir les bêtas": "Otrzymuj wersje beta",
+  "Versions de test, publiées avant les versions publiques. Elles peuvent contenir des erreurs : à réserver aux essais.": "Wersje testowe publikowane przed wydaniami publicznymi. Mogą zawierać błędy — wyłącznie do testów."
 }
