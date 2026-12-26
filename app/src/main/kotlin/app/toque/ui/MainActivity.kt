@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -63,11 +64,18 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
 
     // ------------------------------------------------------------------ veille de l'écran
+    /** Hooks d'alimentation de l'écran (remplaçables dans les tests Robolectric). */
+    var requestDeviceSleep: () -> Unit = { ScreenPower.sleep() }
+    var requestDeviceWake: () -> Unit = { ScreenPower.wake() }
+    var isDeviceInteractive: () -> Boolean = { ScreenPower.isInteractive(this) }
     private lateinit var sleepView: View
-    private var lastActivityMs = System.currentTimeMillis()
-    private var sleeping = false
+    private var lastActivityUptime = SystemClock.elapsedRealtime()
+    var sleeping: Boolean = false
+        private set
     /** Le geste qui réveille l'écran ne doit pas aussi appuyer sur un bouton. */
     private var swallowGesture = false
+    /** Court délai après un réveil pour éviter que le tour/clic de molette qui réveille n'agisse. */
+    private var wokeAtUptime = -1_000L
     private var lastWeightG = Int.MIN_VALUE
     /** Poids en attente de confirmation : un changement ne réveille qu'après deux lectures d'accord. */
     private var pendingWeightG = Int.MIN_VALUE
@@ -78,49 +86,60 @@ class MainActivity : Activity() {
     private var cuePlayed = false
     private val sleepCheck = object : Runnable {
         override fun run() {
-            val min = prefs.screenSleepMin
-            val s = snapshot
-            val keepAwake = s.busy || s.faultCode.isNotEmpty() || s.turboActive
-            if (keepAwake) lastActivityMs = System.currentTimeMillis()
-            if (!sleeping && min > 0 && System.currentTimeMillis() - lastActivityMs >= min * 60_000L) sleepScreen()
+            checkSleep()
             main.postDelayed(this, 10_000)
         }
     }
 
-    private fun noteActivity() {
-        lastActivityMs = System.currentTimeMillis()
+    /** Coupe l'écran après l'inactivité choisie ; jamais pendant un programme ou une alerte. */
+    fun checkSleep() {
+        val min = prefs.screenSleepMin
+        val s = snapshot
+        val keepAwake = s.busy || s.faultCode.isNotEmpty() || s.turboActive
+        if (keepAwake) lastActivityUptime = SystemClock.elapsedRealtime()
+        if (!sleeping && min > 0 && SystemClock.elapsedRealtime() - lastActivityUptime >= min * 60_000L) sleepScreen()
     }
 
-    private fun sleepScreen() {
+    private fun noteActivity() {
+        lastActivityUptime = SystemClock.elapsedRealtime()
+    }
+
+    fun sleepScreen() {
         if (sleeping) return
         sleeping = true
         app.log.write("veille", "écran éteint après ${prefs.screenSleepMin} min")
         sleepView.visibility = View.VISIBLE
         sleepView.bringToFront()
-        window.attributes = window.attributes.apply { screenBrightness = 0f }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.attributes = window.attributes.apply { screenBrightness = 0.01f }
         when (prefs.knobStandby) {
             "veilleuse" -> KnobLight.start(KnobLight.NIGHT_LEVEL)
             "eteint" -> KnobLight.start(0)
         }
+        requestDeviceSleep()
     }
 
     /** Dernière raison qui a empêché ou interrompu la veille, notée au journal une fois par minute. */
-    private var lastWakeLog = 0L
+    private var lastWakeLogUptime = -60_000L
 
     fun wakeScreen(why: String = "toucher") {
         noteActivity()
-        val now = System.currentTimeMillis()
-        if (sleeping || now - lastWakeLog > 60_000) {
-            lastWakeLog = now
-            app.log.write("veille", if (sleeping) "réveil : $why" else "activité : $why")
+        val now = SystemClock.elapsedRealtime()
+        val screenOff = !isDeviceInteractive()
+        if (sleeping || screenOff || now - lastWakeLogUptime > 60_000L) {
+            lastWakeLogUptime = now
+            app.log.write("veille", if (sleeping || screenOff) "réveil : $why" else "activité : $why")
         }
-        if (!sleeping) return
+        if (!sleeping && !screenOff) return
         sleeping = false
+        wokeAtUptime = now
         sleepView.visibility = View.GONE
         KnobLight.stop()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply {
             screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
+        if (screenOff) requestDeviceWake()
     }
 
     /**
@@ -214,6 +233,7 @@ class MainActivity : Activity() {
         }, 4_000)
 
         KnobLight.log = { m -> app.log.write("molette", m) }
+        ScreenPower.log = { m -> app.log.write("veille", m) }
         sounds = Sounds(this, app.log)
         sounds.load()
         Ui.tapSound = { if (prefs.sound && prefs.keySound) sounds.play(Sounds.Kind.TAP) }
@@ -312,14 +332,15 @@ class MainActivity : Activity() {
     override fun onStart() {
         if (preparing) { super.onStart(); return }
         super.onStart()
-        unsubscribe = app.machine.onSnapshot { s -> dispatchSnapshot(s) }
-        unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
+        if (unsubscribe == null) unsubscribe = app.machine.onSnapshot { s -> dispatchSnapshot(s) }
+        if (unsubscribeEvents == null) unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
+        if (sleeping && isDeviceInteractive()) wakeScreen("écran rallumé")
         main.removeCallbacks(themeCheck)
         main.postDelayed(themeCheck, 30_000)
         noteActivity()
         main.removeCallbacks(sleepCheck)
         main.postDelayed(sleepCheck, 10_000)
-        refreshKnob()
+        if (!sleeping) refreshKnob()
     }
 
     private fun dispatchSnapshot(s: Snapshot) {
@@ -389,10 +410,16 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         if (preparing) { super.onStop(); return }
-        unsubscribe?.invoke()
-        unsubscribeEvents?.invoke()
         main.removeCallbacks(themeCheck)
         main.removeCallbacks(sleepCheck)
+        if (sleeping && !isDeviceInteractive()) {
+            // L'écran vient de s'éteindre matériellement : on garde l'écoute de la base
+            // (couvercle, balance, cuisson, MCP) et la veilleuse de la molette actives.
+            super.onStop()
+            return
+        }
+        unsubscribe?.invoke(); unsubscribe = null
+        unsubscribeEvents?.invoke(); unsubscribeEvents = null
         // Une recréation (thème, langue) n'est pas un vrai passage en arrière-plan : pas de réveil (issue #20).
         if (!isChangingConfigurations) wakeScreen("appli en arrière-plan")
         KnobLight.release()
@@ -401,6 +428,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (preparing) { super.onDestroy(); return }
+        unsubscribe?.invoke(); unsubscribe = null
+        unsubscribeEvents?.invoke(); unsubscribeEvents = null
         Ui.tapSound = {}
         sounds.release()
         super.onDestroy()
@@ -512,6 +541,7 @@ class MainActivity : Activity() {
             if (event.action == KeyEvent.ACTION_DOWN) wakeScreen("molette")
             return true
         }
+        if (SystemClock.elapsedRealtime() - wokeAtUptime < 350L) return true
         noteActivity()
         knobListener?.let { l ->
             if (event.action == KeyEvent.ACTION_DOWN) l(event)
