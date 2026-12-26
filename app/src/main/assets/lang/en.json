@@ -765,5 +765,10 @@
   "Tous les ingrédients sélectionnés (%d)": "All ingredients selected (%d)",
   "Il manque 1 ou 2 choses (%d)": "1 or 2 things missing (%d)",
   "3 ou 4 choses (%d)": "3 or 4 things (%d)",
-  "Aucune recette ici pour l'instant.": "No recipe here yet."
+  "Aucune recette ici pour l'instant.": "No recipe here yet.",
+  "Refroidissement du moteur": "Motor cooldown",
+  "Protection thermique du moteur : %s de pétrissage utilisés sur %s.\n\nVous pouvez pétrir jusqu'à %s maintenant, ou patienter %s pour %s.": "Motor thermal protection: %s of kneading used out of %s.\n\nYou can knead up to %s now, or wait %s for %s.",
+  "Protection thermique du moteur : limite de %s de pétrissage atteinte.\n\nLaissez le moteur refroidir pendant %s avant de relancer.": "Motor thermal protection: %s kneading limit reached.\n\nLet the motor cool down for %s before restarting.",
+  "Refroidissement : %s": "Cooldown: %s",
+  "moteur %s / %s": "motor %s / %s"
 }

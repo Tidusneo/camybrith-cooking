@@ -8,7 +8,9 @@ import android.widget.TextView
 import app.toque.core.i18n.tr
 import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
+import app.toque.core.machine.KneadGuard
 import app.toque.core.machine.Programs
+import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.smart.SmartProgram
 import app.toque.ui.HoldButton
@@ -137,11 +139,35 @@ class ProgramsScreen(a: MainActivity) : Screen(a) {
     /** Heure de fin de chaque programme, recalculée quand l'heure avance. */
     private fun refreshEnds() {
         for (p in progs) {
-            p.finish.text = if (p.preheatSeconds > 0) {
+            val base = if (p.preheatSeconds > 0) {
                 tr("Fin vers %s · %s avec préchauffage",
                     Ui.endClock(p.seconds), Ui.endClock(p.seconds + p.preheatSeconds))
             } else {
                 tr("Fin vers %s", Ui.endClock(p.seconds))
+            }
+            if (p.icon == Icon.Kind.KNEAD) {
+                val res = a.app.kneadGuard.checkStart(p.seconds * 1000L, System.currentTimeMillis())
+                when {
+                    !res.allowed -> {
+                        p.finish.text = tr("Refroidissement : %s", SafetyPolicy.formatDuration(res.waitMs))
+                        p.finish.setTextColor(Ui.WARN)
+                    }
+                    res.usedMs >= 15_000L -> {
+                        p.finish.text = base + " · " + tr(
+                            "moteur %s / %s",
+                            SafetyPolicy.formatDuration(res.usedMs),
+                            SafetyPolicy.formatDuration(KneadGuard.MAX_KNEAD_MS),
+                        )
+                        p.finish.setTextColor(Ui.TEXT2)
+                    }
+                    else -> {
+                        p.finish.text = base
+                        p.finish.setTextColor(Ui.TEXT2)
+                    }
+                }
+            } else {
+                p.finish.text = base
+                p.finish.setTextColor(Ui.TEXT2)
             }
         }
     }
