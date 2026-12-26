@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -33,6 +34,7 @@ import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.machine.Verdict
 import app.toque.core.ring.RingColour
+import app.toque.core.ring.RingTarget
 import app.toque.recipes.LidlSync
 import app.toque.recipes.SyncService
 import app.toque.update.Updater
@@ -94,6 +96,9 @@ class MainActivity : Activity() {
     private fun sleepScreen() {
         if (sleeping) return
         sleeping = true
+        main.removeCallbacks(endKnobPreview)
+        knobPreview = null
+        knobPreviewUntilMs = 0L
         app.log.write("veille", "écran éteint après ${prefs.screenSleepMin} min")
         sleepView.visibility = View.VISIBLE
         sleepView.bringToFront()
@@ -123,14 +128,54 @@ class MainActivity : Activity() {
         }
     }
 
+    private var knobPreview: RingTarget? = null
+    private var knobPreviewUntilMs = 0L
+    private val endKnobPreview = Runnable {
+        knobPreview = null
+        knobPreviewUntilMs = 0L
+        if (!sleeping) refreshKnob()
+    }
+
+    /** Aperçu temporaire d'une couleur sur l'anneau de la molette (réglages). */
+    fun previewKnob(target: RingTarget, durationMs: Long = 2_500L) {
+        if (!prefs.knobColours || sleeping) return
+        knobPreview = target
+        knobPreviewUntilMs = SystemClock.elapsedRealtime() + durationMs
+        main.removeCallbacks(endKnobPreview)
+        main.postDelayed(endKnobPreview, durationMs)
+        KnobLight.show(target)
+    }
+
+    fun clearKnobPreview() {
+        if (knobPreview == null) return
+        main.removeCallbacks(endKnobPreview)
+        knobPreview = null
+        knobPreviewUntilMs = 0L
+        if (!sleeping) refreshKnob()
+    }
+
     /**
      * Code couleur de l'anneau de la molette : rouge (problème), orange (pause), vert (à vous :
      * programme terminé, ou recette guidée affichée qui attend un geste), cyan (en cours). Coupé
      * dans les réglages : l'anneau reprend son état d'origine.
      */
     fun refreshKnob(s: Snapshot = snapshot) {
-        if (!prefs.knobColours) { KnobLight.show(null); return }
-        KnobLight.show(RingColour.targetOf(s, current?.cookWaiting == true, prefs.knobGradient()))
+        if (!prefs.knobColours) {
+            main.removeCallbacks(endKnobPreview)
+            knobPreview = null
+            knobPreviewUntilMs = 0L
+            KnobLight.show(null)
+            return
+        }
+        val preview = knobPreview
+        if (preview != null && SystemClock.elapsedRealtime() < knobPreviewUntilMs) {
+            KnobLight.show(preview)
+            return
+        }
+        knobPreview = null
+        knobPreviewUntilMs = 0L
+        val weigh = if (prefs.knobWeigh) current?.weighState else null
+        KnobLight.show(RingColour.targetOf(s, current?.cookWaiting == true, prefs.knobGradient(), weigh))
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -354,10 +399,10 @@ class MainActivity : Activity() {
             lid -> wakeScreen("couvercle")
             weighing -> wakeScreen("balance")
         }
-        refreshKnob(s)
         topBar.update(s)
         machineBar.update(s)
         stack.lastOrNull()?.onSnapshot(s)
+        refreshKnob(s)
         countdown(s)
     }
 
@@ -395,6 +440,9 @@ class MainActivity : Activity() {
         main.removeCallbacks(sleepCheck)
         // Une recréation (thème, langue) n'est pas un vrai passage en arrière-plan : pas de réveil (issue #20).
         if (!isChangingConfigurations) wakeScreen("appli en arrière-plan")
+        main.removeCallbacks(endKnobPreview)
+        knobPreview = null
+        knobPreviewUntilMs = 0L
         KnobLight.release()
         super.onStop()
     }
@@ -489,6 +537,7 @@ class MainActivity : Activity() {
         s.onShow()
         s.onSnapshot(snapshot)
         app.cooking = stack.filterIsInstance<CookScreen>().lastOrNull()?.let { it.recipe to it.index }
+        if (!sleeping) refreshKnob()
     }
 
     fun refreshTitle() {
