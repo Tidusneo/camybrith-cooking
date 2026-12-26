@@ -809,5 +809,8 @@
   "Spotify Premium requis pour contrôler la lecture": "Spotify Premium is required to control playback",
   "URI de redirection : %s": "Redirect URI: %s",
   "Valider": "Confirm",
-  "Volume non réglable sur cet appareil": "Volume cannot be controlled on this device"
+  "Volume non réglable sur cet appareil": "Volume cannot be controlled on this device",
+  "Préparer la connexion": "Start sign-in",
+  "Ouvrir la connexion Spotify": "Open Spotify sign-in",
+  "Ouvrez le lien ci-dessous dans un nouvel onglet, connectez-vous à Spotify, puis collez l'URL de redirection (ou remplacez 127.0.0.1 par %s).": "Open the link below in a new tab, sign in to Spotify, then paste the callback URL here (or replace 127.0.0.1 with %s)."
 }
