@@ -143,3 +143,24 @@ data class Link(val url: String)
 
 @Serializable
 data class SaveResult(val recipe: EditorRecipe, val preview: Preview)
+
+@Serializable
+data class RegionOption(val code: String, val label: String)
+
+@Serializable
+data class CookidooStatus(
+    val supported: Boolean = false,
+    val loggedIn: Boolean = false,
+    val user: String = "",
+    val email: String = "",
+    val region: String = "fr",
+    val regions: List<RegionOption> = emptyList(),
+)
+
+@Serializable
+data class CookidooLoginRequest(val email: String, val password: String, val region: String)
+
+@Serializable
+data class WebSettings(
+    val cookidoo: CookidooStatus = CookidooStatus(),
+)

@@ -53,6 +53,11 @@ interface EditorHost {
     /** Police de l'appli (« Poppins-Bold.ttf »…), null si absente. */
     fun font(name: String): ByteArray?
     fun log(message: String)
+
+    // --- Optional extensions used by the /api/settings routes ---
+    fun webSettings(): WebSettings = WebSettings()
+    fun cookidooLogin(req: CookidooLoginRequest): CookidooStatus = throw IllegalStateException("unsupported")
+    fun cookidooLogout(): CookidooStatus = CookidooStatus()
 }
 
 /**
@@ -450,6 +455,28 @@ internal fun Application.editorModule(store: RecipeStore, host: EditorHost) {
                 val r = call.receive<EditorRecipe>()
                 // Un brouillon sans titre se prévisualise quand même (l'importeur exige un nom).
                 call.respond(Conversion.preview(Conversion.recipe(draftEntry(r.copy(title = r.title.ifBlank { "?" })))))
+            }
+            get("settings") {
+                if (!authorized(call)) return@get call.respond(HttpStatusCode.Unauthorized)
+                call.respond(host.webSettings())
+            }
+            post("settings/cookidoo/login") {
+                if (!authorized(call)) return@post call.respond(HttpStatusCode.Unauthorized)
+                val req = call.receive<CookidooLoginRequest>()
+                if (req.email.isBlank() || req.password.isBlank()) {
+                    return@post call.respond(HttpStatusCode.BadRequest, tr("Saisissez votre e-mail et votre mot de passe"))
+                }
+                try {
+                    val status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { host.cookidooLogin(req) }
+                    call.respond(status)
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, e.message ?: tr("Erreur Cookidoo"))
+                }
+            }
+            post("settings/cookidoo/logout") {
+                if (!authorized(call)) return@post call.respond(HttpStatusCode.Unauthorized)
+                val status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { host.cookidooLogout() }
+                call.respond(status)
             }
         }
     }

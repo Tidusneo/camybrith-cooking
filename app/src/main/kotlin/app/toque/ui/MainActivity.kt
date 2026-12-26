@@ -37,6 +37,7 @@ import app.toque.recipes.LidlSync
 import app.toque.recipes.SyncService
 import app.toque.update.Updater
 import app.toque.ui.screens.CookScreen
+import app.toque.ui.screens.CookidooScreen
 import app.toque.ui.screens.HomeScreen
 import app.toque.ui.screens.ManualScreen
 import app.toque.ui.screens.ProgramsScreen
@@ -165,6 +166,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        active = this
         app = ToqueApp.of(this)
         if (app.prepare(this)) {
             preparing = true
@@ -380,6 +382,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         if (preparing) { super.onResume(); return }
         super.onResume()
+        active = this
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)
@@ -400,6 +403,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (active === this) active = null
         if (preparing) { super.onDestroy(); return }
         Ui.tapSound = {}
         sounds.release()
@@ -426,18 +430,20 @@ class MainActivity : Activity() {
 
     /** Ouvre une partie de l'appli depuis la barre de navigation (la pile repart de son écran de base). */
     fun open(section: Section) {
+        val target = if (section == Section.COOKIDOO && !prefs.cookidooLoggedIn) Section.SETTINGS else section
         val top = stack.lastOrNull()
-        if (top != null && stack.size == 1 && top.section == section) return
+        if (top != null && stack.size == 1 && top.section == target) return
         if (top != null && !top.canLeave()) return
         hideKeyboard()
         closeOverlay()
         top?.onHide()
         stack.clear()
-        val root = roots.getOrPut(section) {
-            when (section) {
+        val root = roots.getOrPut(target) {
+            when (target) {
                 Section.HOME -> HomeScreen(this)
                 Section.RECIPES -> RecipesScreen(this)
                 Section.THERMOMIX -> RecipesScreen(this, thermomix = true)
+                Section.COOKIDOO -> CookidooScreen(this)
                 Section.MANUAL -> ManualScreen(this)
                 Section.PROGRAMS -> ProgramsScreen(this)
                 Section.SCALE -> ScaleScreen(this)
@@ -446,6 +452,10 @@ class MainActivity : Activity() {
         }
         stack += root
         show(root)
+    }
+
+    fun refreshRail() {
+        rail.refreshVisibility()
     }
 
     /** Écran de base d'une partie (créé au besoin). */
@@ -485,6 +495,7 @@ class MainActivity : Activity() {
         content.addView(v, Ui.flp())
         topBar.visibility = if (s.showTopBar) View.VISIBLE else View.GONE
         topBar.setTitle(s.title, s.subtitle, stack.size > 1)
+        rail.refreshVisibility()
         rail.select(stack.firstOrNull()?.section)
         s.onShow()
         s.onSnapshot(snapshot)
@@ -868,6 +879,8 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        @Volatile var active: MainActivity? = null
+
         /** Partie à rouvrir après une reconstruction (langue, thème). */
         private var reopenSection: Section? = null
 
