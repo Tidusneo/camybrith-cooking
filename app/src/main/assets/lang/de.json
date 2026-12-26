@@ -789,6 +789,7 @@
   "Activer le serveur MCP": "MCP-Server aktivieren",
   "Serveur MCP : %s (même clé d'accès)": "MCP-Server: %s (gleicher Zugangsschlüssel)",
   "Fixe": "Fest",
+  "Temps": "Zeit",
   "Temp.": "Temp.",
   "Puissance": "Leistung",
   "Couleur pendant la cuisson": "Farbe beim Kochen",
@@ -801,5 +802,8 @@
   "Vert": "Grün",
   "Cyan": "Cyan",
   "Rose": "Rosa",
-  "Blanc": "Weiß"
+  "Blanc": "Weiß",
+  "Indicateur de pesée sur la molette": "Wiegeanzeige am Drehregler",
+  "Lors d'une pesée avec cible : blanc en cours, orange presque bon, vert valeur atteinte, rouge trop.": "Beim Wiegen mit Zielgewicht: Weiß beim Einfüllen, Orange fast erreicht, Grün Zielwert erreicht, Rot zu viel.",
+  "Touchez une couleur pour la voir en direct sur la molette.": "Tippen Sie auf eine Farbe für eine Live-Vorschau am Drehregler."
 }

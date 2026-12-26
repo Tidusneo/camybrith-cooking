@@ -809,6 +809,7 @@
   "Recevoir les bêtas": "Otrzymuj wersje beta",
   "Versions de test, publiées avant les versions publiques. Elles peuvent contenir des erreurs : à réserver aux essais.": "Wersje testowe publikowane przed wydaniami publicznymi. Mogą zawierać błędy — wyłącznie do testów.",
   "Fixe": "Stały",
+  "Temps": "Czas",
   "Temp.": "Temp.",
   "Puissance": "Moc",
   "Couleur pendant la cuisson": "Kolor podczas pracy",
@@ -821,5 +822,8 @@
   "Vert": "Zielony",
   "Cyan": "Miętowy",
   "Rose": "Różowy",
-  "Blanc": "Biały"
+  "Blanc": "Biały",
+  "Indicateur de pesée sur la molette": "Wskaźnik ważenia na pokrętle",
+  "Lors d'une pesée avec cible : blanc en cours, orange presque bon, vert valeur atteinte, rouge trop.": "Podczas ważenia do celu: biały w trakcie, pomarańczowy prawie gotowe, zielony dobra wartość, czerwony za dużo.",
+  "Touchez une couleur pour la voir en direct sur la molette.": "Dotknij koloru, aby zobaczyć podgląd na żywo na pokrętle."
 }
