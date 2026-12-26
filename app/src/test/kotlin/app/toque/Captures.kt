@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
@@ -34,6 +35,9 @@ import java.util.concurrent.TimeUnit
 abstract class Captures {
     protected val dir = File(System.getProperty("captures.dir") ?: "build/captures").apply { mkdirs() }
 
+    /** Contrôleur de la dernière activité créée par [activity] (cycle de vie pilotable dans les tests). */
+    protected lateinit var controller: ActivityController<MainActivity>
+
     protected fun activity(setup: (Prefs) -> Unit = {}): MainActivity {
         val application = androidx_free_app()
         // Pas de service machine : l'interface reçoit ses états par MachineClient.preview().
@@ -42,7 +46,8 @@ abstract class Captures {
             android.content.ComponentName(app.toque.machine.Ipc.PILOT_PACKAGE, app.toque.machine.Ipc.PILOT_SERVICE), sink.binder)
         setup(application.prefs)
         app.toque.core.machine.TemperatureTable.current = application.prefs.activeRobot.temperatures
-        val a = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val a = controller.get()
         // Laisser passer l'animation d'ouverture.
         for (i in 0 until 40) idle(100)
         return a
