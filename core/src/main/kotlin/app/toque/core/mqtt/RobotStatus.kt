@@ -16,6 +16,9 @@ import app.toque.core.machine.Snapshot
  * Recette guidée : `recipe` (titre), `recipe_state` (none, running, paused, waiting),
  * `recipe_step` (« 3/12 »), `recipe_step_text`, et `recipe_image` (photo JPEG en base64, vide
  * sans recette ou sans photo).
+ *
+ * Liste de courses : `shopping_list` (nombre de lignes à acheter) et `shopping_list_items`
+ * (JSON `{"items": ["500 g farine", …]}`, attributs du capteur dans Home Assistant).
  */
 object RobotStatus {
     const val DISCOVERY_PREFIX = "homeassistant"
@@ -62,6 +65,12 @@ object RobotStatus {
         "recipe_step_text" to (r?.stepText?.replace(Regex("\\s+"), " ")?.trim()?.ifEmpty { null }?.take(MAX_STATE) ?: "none"),
     )
 
+    /** Sujets de la liste de courses : nombre de lignes à acheter, et les lignes en attributs JSON. */
+    fun shoppingValues(items: List<String>): Map<String, String> = linkedMapOf(
+        "shopping_list" to items.size.toString(),
+        "shopping_list_items" to Json.write(mapOf("items" to items)),
+    )
+
     private class Entity(val key: String, val name: String, val component: String = "sensor", val extra: Map<String, Any?> = emptyMap())
 
     private val entities = listOf(
@@ -79,6 +88,7 @@ object RobotStatus {
         Entity("recipe_step", "Recipe step", extra = mapOf("icon" to "mdi:format-list-numbered")),
         Entity("recipe_step_text", "Recipe step text", extra = mapOf("icon" to "mdi:text")),
         Entity("recipe_image", "Recipe photo", component = "image", extra = mapOf("content_type" to "image/jpeg", "image_encoding" to "b64")),
+        Entity("shopping_list", "Shopping list", extra = mapOf("icon" to "mdi:cart", "unit_of_measurement" to "items")),
     )
 
     /** Messages de découverte : sujet de configuration → contenu JSON (à publier conservés). */
@@ -100,6 +110,7 @@ object RobotStatus {
             if (e.component == "image") config["image_topic"] = "$base/${e.key}" else config["state_topic"] = "$base/${e.key}"
             config["availability_topic"] = "$base/availability"
             if (e.component == "binary_sensor") { config["payload_on"] = "ON"; config["payload_off"] = "OFF" }
+            if (e.key == "shopping_list") config["json_attributes_topic"] = "$base/shopping_list_items"
             config.putAll(e.extra)
             config["device"] = device
             out["$DISCOVERY_PREFIX/${e.component}/$id/${e.key}/config"] = Json.write(config)

@@ -103,7 +103,7 @@ ordinateur, une tablette ou un téléphone au lieu de préparer `data.json` à l
    de 8 caractères (par exemple `K7M4-Q9TX`).
 2. Scanne le QR code avec ton téléphone : la page s'ouvre déjà connectée. Sinon, ouvre l'adresse
    dans un navigateur sur le même réseau Wi-Fi et saisis la clé (tirets, espaces et majuscules ne
-   comptent pas).
+   comptent pas). HTTP File Server utilise le même port 8080 : arrête-le avant d'activer l'éditeur.
 3. La liste montre les recettes déjà écrites (y compris celles importées avant avec `data.json`).
    Crées-en une ou ouvre-la pour la modifier : informations, ingrédients (un par ligne), photo, et
    les étapes, groupées en parties facultatives. Pour chaque étape, choisis **Sans le robot**,

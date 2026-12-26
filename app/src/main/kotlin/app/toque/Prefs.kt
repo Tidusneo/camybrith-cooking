@@ -110,6 +110,13 @@ class Prefs(context: Context) {
             p.edit().putBoolean("requireBowl", v).commit()
         }
 
+    /** Capteur du bol lu à l'envers : certains Connect annoncent « bol en place » quand il est retiré. */
+    var invertBowl: Boolean
+        get() = p.getBoolean("invertBowl", false)
+        set(v) {
+            p.edit().putBoolean("invertBowl", v).commit()
+        }
+
     /** Montée progressive de la vitesse quand le contenu est chaud (≥ 60 °C). */
     var hotRamp: Boolean
         get() = p.getBoolean("hotRamp", true)
@@ -215,6 +222,13 @@ class Prefs(context: Context) {
         get() = p.getBoolean("autoSync", true)
         set(v) {
             p.edit().putBoolean("autoSync", v).commit()
+        }
+
+    /** Télécharger aussi les recettes publiées par les membres de monsieur-cuisine.com. */
+    var communityRecipes: Boolean
+        get() = p.getBoolean("communityRecipes", false)
+        set(v) {
+            p.edit().putBoolean("communityRecipes", v).commit()
         }
 
     /** Éditeur de recettes web (serveur sur le réseau local) : arrêté tant qu'on ne l'active pas. */
@@ -324,6 +338,20 @@ class Prefs(context: Context) {
         get() = p.getInt("guidedStep", 0)
         set(v) {
             p.edit().putInt("guidedStep", v).commit()
+        }
+
+    /** Liste de courses (format de `ShoppingList.encode`). */
+    var shoppingList: String
+        get() = p.getString("shoppingList", "") ?: ""
+        set(v) {
+            p.edit().putString("shoppingList", v).apply()
+        }
+
+    /** Portions choisies pour la recette guidée (0 : celles de la recette). */
+    var guidedServings: Int
+        get() = p.getInt("guidedServings", 0)
+        set(v) {
+            p.edit().putInt("guidedServings", v).commit()
         }
 
     companion object {

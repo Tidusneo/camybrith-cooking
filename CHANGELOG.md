@@ -2,6 +2,74 @@
 
 🇫🇷 Français, puis 🇬🇧 English.
 
+## 1.6.1
+
+### Portions, maintien au chaud et liste de courses
+
+* **Recalcul des portions** : sur une fiche recette, les boutons − et + changent le nombre de
+  personnes (de 1 à 12). Les quantités de la liste, les pesées et les quantités écrites dans les
+  étapes (« 200 g de farine ») suivent ; les temps, vitesses et températures ne changent pas. Un
+  avertissement s'affiche si l'on dépasse les 3 litres utiles du bol.
+* **Maintien au chaud** : à la fin de la dernière cuisson chaude d'une recette, Camybrith propose de
+  garder le plat au chaud à 70 °C pendant 15, 30 ou 60 minutes. Rien ne part sans appui. Sur le
+  Smart, c'est le programme « Mijoter » (remue de temps en temps) ; sur le Connect, vitesse 1 en sens
+  inverse.
+* **Liste de courses** : bouton « Courses » sur une fiche recette (avec les portions choisies), et
+  écran « Courses » depuis les recettes. Les ingrédients de plusieurs recettes sont regroupés et
+  additionnés (« 250 g » + « 0,3 kg » de farine = « 550 g »), on coche ce qu'on a déjà, et la liste
+  passe sur le téléphone par QR code. Home Assistant reçoit aussi la liste (capteur *Shopping list*).
+
+### Recettes de la communauté
+
+* **Recettes de la communauté** : Réglages › Recettes Lidl › « Inclure les recettes de la communauté »
+  ajoute les recettes publiées par les membres de monsieur-cuisine.com, étiquetées « Communauté ».
+  Désactivé par défaut. Merci à @ShonoxyX (issue #8).
+* **Abandonner une recette** : nouvelle croix sur la carte « En cours » de l'accueil (issue #7).
+
+### Corrections
+
+* **Monsieur Cuisine Connect** : la molette est reconnue sans réglage, et une option remet dans le bon
+  sens un capteur de bol inversé (Réglages › Sécurité). Merci à @theTitanhunter (issue #26).
+* **Éditeur de recettes** : les fichiers envoyés avec `adb push` sont tous repris, quelle que soit leur
+  date. Un fichier trop gros ou illisible est ignoré et noté au journal au lieu de bloquer l'éditeur,
+  et l'appli dispose de plus de mémoire. Merci à @ShonoxyX (issue #15).
+* **Horloge de l'accueil** : plus de plantage possible juste après une mise à jour (issue #15).
+* **Installation** : `installer.sh` bloque les mises à jour système de Lidl, qui effaceraient le root ;
+  la clé ADB créée sous Windows est bien lue ; une coupure de courant juste après l'installation ne la
+  fait plus perdre (issue #7).
+
+🇬🇧
+
+### Servings, keep warm and shopping list
+
+* **Servings**: on a recipe page, the − and + buttons change the number of people (1 to 12). Ingredient
+  amounts, weighing targets and amounts written in the steps ("200 g flour") follow; times, speeds and
+  temperatures stay the same. A warning shows when the bowl's 3 usable litres would be exceeded.
+* **Keep warm**: when a recipe's last hot cooking step ends, Camybrith offers to keep the dish warm at
+  70 °C for 15, 30 or 60 minutes. Nothing starts without a tap. On the Smart it uses the "Slow cook"
+  program (stirs from time to time); on the Connect, speed 1 in reverse.
+* **Shopping list**: "Shopping" button on a recipe page (with the chosen servings), and a "Shopping"
+  screen from the recipes. Ingredients from several recipes are grouped and added up ("250 g" +
+  "0.3 kg" flour = "550 g"), you tick what you already have, and the list goes to your phone with a QR
+  code. Home Assistant also receives the list (*Shopping list* sensor).
+
+### Community recipes
+
+* **Community recipes**: Settings › Lidl recipes › "Include community recipes" adds the recipes published
+  by members of monsieur-cuisine.com, tagged "Community". Off by default. Thanks to @ShonoxyX (issue #8).
+* **Discard a recipe**: new cross on the "In progress" card of the home screen (issue #7).
+
+### Fixes
+
+* **Monsieur Cuisine Connect**: the knob works without any setting, and an option corrects an inverted
+  bowl sensor (Settings › Safety). Thanks to @theTitanhunter (issue #26).
+* **Recipe editor**: files sent with `adb push` are all picked up, whatever their date. A file that is too
+  big or unreadable is skipped and logged instead of blocking the editor, and the app gets more memory.
+  Thanks to @ShonoxyX (issue #15).
+* **Home screen clock**: no more possible crash right after an update (issue #15).
+* **Installation**: `installer.sh` blocks Lidl's system updates, which would remove the root; an ADB key
+  created on Windows is read properly; a power cut right after installing no longer loses it (issue #7).
+
 ## 1.6.0
 
 ### Mon frigo, programmes et Home Assistant

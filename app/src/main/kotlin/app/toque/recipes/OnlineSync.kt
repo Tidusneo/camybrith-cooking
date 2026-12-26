@@ -23,7 +23,7 @@ import java.util.Date
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Recettes officielles du Monsieur Cuisine connect, téléchargées directement depuis
+ * Recettes officielles (et, au choix, de la communauté) téléchargées directement depuis
  * monsieur-cuisine.com (API publique, sans compte) : la liste complète, puis seulement les
  * fiches nouvelles ou modifiées, et enfin les photos (réduites pour l'écran du robot).
  * Requêtes espacées pour ne pas charger les serveurs. Reprend où elle s'est arrêtée.
@@ -59,19 +59,31 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
         // 1. Liste complète (résumés).
         progress(tr("Liste des recettes…"))
         val entries = ArrayList<McOnline.Entry>()
-        var page = 1
-        var pages = 1
-        while (page <= pages) {
-            val p = try {
-                McOnline.parsePage(get(McOnline.listUrl(page, device), language))
-            } catch (e: IOException) {
-                return LidlSync.Report(false, tr("Serveur de recettes injoignable : %s", e.message ?: e.toString()))
+        val community = HashSet<Long>()
+        // L'option n'est pas dans la clé de l'index : l'activer ajoute les fiches de la communauté, la
+        // couper les retire (étape 3), sans retélécharger les recettes officielles.
+        val sources = if (prefs.communityRecipes) listOf(McOnline.OFFICIAL, McOnline.MEMBER) else listOf(McOnline.OFFICIAL)
+        for (source in sources) {
+            val known = entries.map { it.apiId }.toHashSet()
+            var page = 1
+            var pages = 1
+            while (page <= pages) {
+                val p = try {
+                    McOnline.parsePage(get(McOnline.listUrl(page, device, source), language))
+                } catch (e: IOException) {
+                    return LidlSync.Report(false, tr("Serveur de recettes injoignable : %s", e.message ?: e.toString()))
+                }
+                pages = p.totalPages.coerceIn(1, 1000)
+                for (e in p.entries) if (known.add(e.apiId)) {
+                    entries += e
+                    if (source == McOnline.MEMBER) community += e.apiId
+                }
+                progress(tr("Liste des recettes… %d / %d", page, pages))
+                page++
+                pause(300)
             }
-            pages = p.totalPages.coerceIn(1, 1000)
-            entries += p.entries
-            progress(tr("Liste des recettes… %d / %d", page, pages))
-            page++
-            pause(300)
+            // Jamais de catalogue vidé parce que le site n'a rien renvoyé.
+            if (entries.isEmpty()) break
         }
         if (entries.isEmpty()) return LidlSync.Report(false, tr("Aucune recette reçue du serveur"))
 
@@ -98,7 +110,7 @@ class OnlineSync(private val context: Context, private val prefs: Prefs, private
             progress(tr("Recettes : %d / %d", i + 1, todo.size))
             try {
                 val r = McOnline.parseRecipe(get(McOnline.recipeUrl(e.apiId), language))
-                if (r != null) batch += r
+                if (r != null) batch += if (e.apiId in community) McOnline.asCommunity(r) else r
                 index[e.apiId.toString()] = e.stamp
                 inARow = 0
             } catch (ex: IOException) {

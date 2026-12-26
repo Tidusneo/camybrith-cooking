@@ -17,7 +17,7 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="Camybrith Cooking"
-        android:largeHeap="false"
+        android:largeHeap="true"
         android:supportsRtl="false"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:vmSafeMode="${safeMode}">

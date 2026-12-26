@@ -14,7 +14,7 @@ import app.toque.core.machine.Accessory
  * Recettes publiées sur monsieur-cuisine.com, lues directement par l'API publique du site
  * (sans compte, sans l'appli d'origine) puis converties au modèle de Toque.
  *
- * Seules les recettes officielles du Monsieur Cuisine connect sont demandées. Chaque étape
+ * Les recettes officielles sont demandées, et celles de la communauté si on l'a choisi. Chaque étape
  * porte son réglage machine (mode « customized », balance, turbo, vapeur, rissoler, pétrir).
  */
 object McOnline {
@@ -33,8 +33,17 @@ object McOnline {
     const val DEVICE_SMART = "MC3.0"
 
     /** [device] : MC2.0 pour le Connect, [DEVICE_SMART] pour le Smart. */
-    fun listUrl(page: Int, device: String = DEVICE): String =
-        "$API/api/v2/recipes/page/$page/size/$PAGE_SIZE?filters%5BdeviceTypes%5D%5B%5D=$device&filters%5Bsource%5D%5B%5D=official"
+    fun listUrl(page: Int, device: String = DEVICE, source: String = OFFICIAL): String =
+        "$API/api/v2/recipes/page/$page/size/$PAGE_SIZE?filters%5BdeviceTypes%5D%5B%5D=$device&filters%5Bsource%5D%5B%5D=$source"
+
+    /** Recettes de Monsieur Cuisine, et recettes publiées par les membres du site. */
+    const val OFFICIAL = "official"
+    const val MEMBER = "member"
+
+    /** Étiquette des recettes de la communauté, pour les distinguer et les retrouver par la recherche. */
+    fun communityTag(): String = tr("Communauté")
+
+    fun asCommunity(r: Recipe): Recipe = r.copy(tags = (listOf(communityTag()) + r.tags).distinct())
 
     /**
      * Clé de l'index local : changer de langue ou de robot relit toutes les fiches. Pour le Connect,

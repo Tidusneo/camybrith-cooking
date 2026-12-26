@@ -18,18 +18,20 @@ data class PilotConfig(
     val vendorPackage: String = "",
     val requireBowl: Boolean = true,
     val hotRamp: Boolean = false,
+    /** Capteur du bol lu à l'envers (certains Connect). */
+    val invertBowl: Boolean = false,
 ) {
     fun toBundle(): Bundle = Bundle().apply {
         putString("mode", mode); putString("model", model); putString("twinHost", twinHost); putInt("twinPort", twinPort)
         putString("serialDevice", serialDevice); putString("vendorPackage", vendorPackage)
-        putBoolean("requireBowl", requireBowl); putBoolean("hotRamp", hotRamp)
+        putBoolean("requireBowl", requireBowl); putBoolean("hotRamp", hotRamp); putBoolean("invertBowl", invertBowl)
     }
 
     fun save(c: Context) {
         c.getSharedPreferences("pilote", Context.MODE_PRIVATE).edit()
             .putString("mode", mode).putString("model", model).putString("twinHost", twinHost).putInt("twinPort", twinPort)
             .putString("serialDevice", serialDevice).putString("vendorPackage", vendorPackage)
-            .putBoolean("requireBowl", requireBowl).putBoolean("hotRamp", hotRamp).putBoolean("set", true).commit()
+            .putBoolean("requireBowl", requireBowl).putBoolean("hotRamp", hotRamp).putBoolean("invertBowl", invertBowl).putBoolean("set", true).commit()
     }
 
     companion object {
@@ -38,6 +40,7 @@ data class PilotConfig(
             return PilotConfig(
                 b.getString("mode") ?: "demo", b.getString("model") ?: "", b.getString("twinHost") ?: "", b.getInt("twinPort"),
                 b.getString("serialDevice") ?: "", b.getString("vendorPackage") ?: "", b.getBoolean("requireBowl", true), b.getBoolean("hotRamp"),
+                b.getBoolean("invertBowl"),
             )
         }
 
@@ -48,6 +51,7 @@ data class PilotConfig(
             return PilotConfig(
                 p.getString("mode", "demo") ?: "demo", p.getString("model", "") ?: "", p.getString("twinHost", "") ?: "", p.getInt("twinPort", 0),
                 p.getString("serialDevice", "") ?: "", p.getString("vendorPackage", "") ?: "", p.getBoolean("requireBowl", true), p.getBoolean("hotRamp", false),
+                p.getBoolean("invertBowl", false),
             )
         }
     }

@@ -68,6 +68,23 @@ class Bench(config: ControllerConfig = ControllerConfig()) {
 
 class ControllerTest {
 
+    /** Connect dont le capteur du bol répond à l'envers (issue #26). */
+    @Test fun invertedBowlSensor() {
+        val job = Programs.manual(2, 0, Direction.CLOCKWISE, 10_000)
+        val normal = Bench(ControllerConfig(requireBowl = true)).ready()
+        assertTrue(normal.snap.bowlDetected)
+        assertTrue(normal.c.startJob(job).ok)
+        normal.board.bowlPresent = false
+        // Bit à 0 : bol absent d'ordinaire, bol en place si le capteur est inversé.
+        val inverted = Bench(ControllerConfig(requireBowl = true, invertBowl = true)).ready()
+        assertFalse(inverted.snap.bowlDetected)
+        assertFalse(inverted.c.startJob(job).ok)
+        inverted.board.bowlPresent = false
+        inverted.step(300)
+        assertTrue(inverted.snap.bowlDetected)
+        assertTrue(inverted.c.startJob(job).ok)
+    }
+
     @Test fun armsThenAcceptsAManualJobAndFinishes() {
         val b = Bench()
         b.step(100)

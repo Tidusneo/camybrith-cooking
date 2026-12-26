@@ -12,12 +12,25 @@ import java.text.Normalizer
  * Recettes de l'éditeur : un fichier data.json au format documenté (docs/RECIPES.en.md) et un
  * dossier images/ (une photo JPEG par recette), dans [dir]. Au démarrage, les fichiers déjà
  * déposés dans le dossier d'import de l'appli ([importDir], renommés .importe une fois importés)
- * plus récents que la dernière lecture y sont repris : les recettes envoyées par adb restent
- * modifiables. Les champs que l'éditeur ne connaît pas sont gardés tels quels.
+ * et pas encore lus y sont repris : les recettes envoyées par adb restent modifiables. Un fichier
+ * est reconnu à son nom, sa taille et sa date (« adb push » garde la date de l'ordinateur : une date
+ * seule ne suffit pas). Un fichier trop gros ou illisible est ignoré et noté au journal, sans
+ * empêcher l'éditeur de démarrer. Les champs que l'éditeur ne connaît pas sont gardés tels quels.
+ *
+ * [maxImportBytes] : taille au-delà de laquelle un fichier d'import n'est pas repris.
  */
-class RecipeStore(private val dir: File, private val importDir: File? = null, private val clock: () -> Long = System::currentTimeMillis) {
+class RecipeStore(
+    private val dir: File,
+    private val importDir: File? = null,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val maxImportBytes: () -> Long = ::importBudget,
+    private val log: (String) -> Unit = {},
+) {
     private val file = File(dir, "data.json")
-    private val marker = File(dir, ".lu")
+    /** Date de dernière lecture (jusqu'à la 1.5.5). */
+    private val oldMarker = File(dir, ".lu")
+    /** Fichiers d'import déjà traités, un par ligne (voir [stampOf]). */
+    private val readList = File(dir, ".lus")
     val imagesDir: File get() = File(dir, "images").apply { mkdirs() }
 
     /** Entrées data.json par identifiant, dans l'ordre du fichier. */
@@ -28,7 +41,7 @@ class RecipeStore(private val dir: File, private val importDir: File? = null, pr
         dir.mkdirs()
         entries.clear()
         if (file.isFile) for (e in Json.parse(file.readText()).list()) add(e.obj())
-        if (mergeImports()) write()
+        mergeImports()
     }
 
     private fun add(e: Map<String, Any?>) {
@@ -36,28 +49,61 @@ class RecipeStore(private val dir: File, private val importDir: File? = null, pr
         if (id.isNotEmpty()) entries[id] = e
     }
 
-    /** Reprend les fichiers du dossier d'import modifiés depuis la dernière lecture. */
-    private fun mergeImports(): Boolean {
-        val src = importDir ?: return false
-        val since = if (marker.isFile) marker.lastModified() else 0L
-        val files = src.listFiles { f -> f.isFile && (f.name.endsWith(".json", true) || f.name.endsWith(".json.importe", true)) && f.lastModified() > since }
+    /** « nom|taille|date » ; le nom sans .importe, ajouté par l'appli après l'import. */
+    private fun stampOf(f: File): String = f.name.removeSuffix(".importe") + "|" + f.length() + "|" + f.lastModified()
+
+    /** Reprend les fichiers du dossier d'import pas encore traités. */
+    private fun mergeImports() {
+        val src = importDir ?: return
+        val files = src.listFiles { f -> f.isFile && (f.name.endsWith(".json", true) || f.name.endsWith(".json.importe", true)) }
             ?.sortedBy { it.lastModified() }.orEmpty()
-        var changed = false
+        val done = LinkedHashSet<String>()
+        if (readList.isFile) done += readList.readLines().filter { it.isNotBlank() }
+        // Mise à jour depuis la 1.5.5 : ce qui était compté comme lu le reste, pour ne pas écraser des
+        // recettes modifiées depuis ni faire revenir des recettes supprimées.
+        else if (oldMarker.isFile) for (f in files) if (f.lastModified() <= oldMarker.lastModified()) done += stampOf(f)
+        done.retainAll(files.map { stampOf(it) }.toSet())
         for (f in files) {
-            val root = try { Json.parse(f.readText()) } catch (_: Exception) { continue }
-            if (!Cookidoo.isExport(root)) continue
-            for (e in root.list()) {
-                val id = e.obj().str("id")?.trim().orEmpty()
-                if (id.isEmpty()) continue
-                add(e.obj())
-                val photo = File(File(src, "images"), "$id.jpg")
-                if (safeId(id) && photo.isFile) photo.copyTo(File(imagesDir, "$id.jpg"), overwrite = true)
-                changed = true
+            // Noté avant la lecture : si elle fait tomber l'appli, elle ne recommence pas à chaque démarrage.
+            if (!done.add(stampOf(f))) continue
+            writeReadList(done)
+            val max = maxImportBytes()
+            if (f.length() > max) {
+                log("${f.name} : ${f.length() / 1024} Ko, trop gros pour l'éditeur (${max / 1024} Ko au plus) ; ses recettes restent dans le catalogue")
+                continue
+            }
+            val before = LinkedHashMap(entries)
+            try {
+                if (merge(src, f)) write()
+            } catch (e: Exception) {
+                restore(before)
+                log("${f.name} ignoré : $e")
+            } catch (e: OutOfMemoryError) {
+                restore(before)
+                log("${f.name} ignoré : pas assez de mémoire")
             }
         }
-        if (files.isNotEmpty()) {
-            if (!marker.exists()) marker.createNewFile()
-            marker.setLastModified(maxOf(clock(), files.maxOf { it.lastModified() }))
+        writeReadList(done)
+    }
+
+    private fun restore(before: Map<String, Map<String, Any?>>) {
+        entries.clear()
+        entries.putAll(before)
+    }
+
+    private fun writeReadList(done: Collection<String>) = readList.writeText(done.joinToString("\n"))
+
+    private fun merge(src: File, f: File): Boolean {
+        val root = Json.parse(f.readText())
+        if (!Cookidoo.isExport(root)) return false
+        var changed = false
+        for (e in root.list()) {
+            val id = e.obj().str("id")?.trim().orEmpty()
+            if (id.isEmpty()) continue
+            add(e.obj())
+            val photo = File(File(src, "images"), "$id.jpg")
+            if (safeId(id) && photo.isFile) photo.copyTo(File(imagesDir, "$id.jpg"), overwrite = true)
+            changed = true
         }
         return changed
     }
@@ -246,4 +292,13 @@ class RecipeStore(private val dir: File, private val importDir: File? = null, pr
         private val SAFE = Regex("^[A-Za-z0-9_-][A-Za-z0-9._-]{0,79}$")
         fun safeId(id: String) = SAFE.matches(id)
     }
+}
+
+/**
+ * Taille d'import acceptable : lire puis réécrire un fichier demande une dizaine de fois sa taille en
+ * mémoire, et l'interface partage la sienne avec l'éditeur.
+ */
+private fun importBudget(): Long {
+    val r = Runtime.getRuntime()
+    return (r.maxMemory() - (r.totalMemory() - r.freeMemory())) / 12
 }

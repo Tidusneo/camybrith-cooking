@@ -186,11 +186,24 @@ class HomeScreen(a: MainActivity) : Screen(a) {
         body.addView(segs, Ui.lp(b = 12))
         val row = Ui.horizontal(c)
         row.addView(Ui.button(c, tr("Reprendre"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 44, textSize = 16f) { resume(id) })
+        // Une croix : la carte est trop étroite pour un deuxième texte.
+        row.addView(Ui.button(c, "", Ui.Style.GHOST, Icon.Kind.CLOSE, height = 44, textSize = 16f) { abandon() }
+            .apply { contentDescription = tr("Abandonner") }, Ui.lp(Ui.WRAP, Ui.WRAP, l = 8))
         body.addView(row)
         card.addView(body, LinearLayout.LayoutParams(0, Ui.MATCH, 1f))
         card.isClickable = true
         card.tap { resume(id) }
         return card
+    }
+
+    /** Oublie la recette en cours. Un programme déjà lancé n'est pas arrêté : c'est le rôle du bouton Stop. */
+    private fun abandon() {
+        a.confirm(tr("Abandonner la recette ?"), tr("Elle disparaît de l'accueil et reprendra à la première étape la prochaine fois. Un programme déjà lancé continue."),
+            tr("Abandonner")) {
+            a.prefs.guidedRecipe = ""
+            a.prefs.guidedStep = 0
+            refresh()
+        }
     }
 
     private fun resume(id: String) {
@@ -201,12 +214,15 @@ class HomeScreen(a: MainActivity) : Screen(a) {
             return
         }
         a.open(Section.RECIPES)
-        a.push(CookScreen(a, r, a.prefs.guidedStep))
+        a.push(CookScreen(a, app.toque.core.recipes.Portions.scale(r, a.prefs.guidedServings).recipe, a.prefs.guidedStep))
     }
 
     private fun refreshClock() {
         clock.text = MainActivity.now()
-        date.text = SimpleDateFormat(tr("EEEE d MMMM"), I18n.locale).format(Date()).replaceFirstChar { it.uppercaseChar() }
+        // Juste après une mise à jour, la langue a déjà été vue absente (issue #15) : celle du système en attendant.
+        @Suppress("USELESS_ELVIS")
+        val locale = I18n.locale ?: java.util.Locale.getDefault()
+        date.text = SimpleDateFormat(tr("EEEE d MMMM"), locale).format(Date()).replaceFirstChar { it.uppercaseChar() }
         val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         greeting.text = when (h) {
             in 5..11 -> tr("Bonjour")

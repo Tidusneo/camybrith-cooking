@@ -10,6 +10,8 @@ import app.toque.core.i18n.I18n
 import app.toque.core.i18n.tr
 import app.toque.core.recipes.Ingredients
 import app.toque.core.recipes.McOnline
+import app.toque.core.recipes.Portions
+import app.toque.core.recipes.ScaledRecipe
 import app.toque.core.recipes.Recipe
 import app.toque.core.recipes.Step
 import app.toque.recipes.Reviews
@@ -19,6 +21,7 @@ import app.toque.ui.MainActivity
 import app.toque.ui.Screen
 import app.toque.ui.Section
 import app.toque.ui.Ui
+import app.toque.ui.tap
 
 /** Fiche recette : photo et actions à gauche ; ingrédients, étapes et avis à droite, en onglets. */
 class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
@@ -31,6 +34,10 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     private lateinit var pane: FrameLayout
     private var tab = 0
     private val panes = HashMap<Int, View>()
+    /** Recette recalculée pour le nombre de personnes choisi (la recette d'origine si inchangé). */
+    private var scaled: ScaledRecipe = Portions.scale(recipe, recipe.servings)
+    private val shown: Recipe get() = scaled.recipe
+    private var servingsText: TextView? = null
 
     override fun build(): View {
         val root = Ui.horizontal(c, Gravity.TOP)
@@ -53,7 +60,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
         val meta = Ui.horizontal(c)
         if (recipe.totalMinutes > 0) meta.addView(Ui.chip(c, Ui.minutes(recipe.totalMinutes), Icon.Kind.CLOCK), Ui.lp(Ui.WRAP, Ui.WRAP, r = 7))
-        if (recipe.servings > 0) meta.addView(Ui.chip(c, tr("%d pers.", recipe.servings), Icon.Kind.PLATE), Ui.lp(Ui.WRAP, Ui.WRAP, r = 7))
+        if (recipe.servings > 0) meta.addView(servingsStepper(), Ui.lp(Ui.WRAP, Ui.WRAP, r = 7))
         meta.addView(Ui.chip(c, when (recipe.difficulty) { 1 -> tr("Facile"); 2 -> tr("Moyen"); else -> tr("Difficile") }, Icon.Kind.STAR))
         left.addView(meta, Ui.lp(t = 12))
 
@@ -67,8 +74,11 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
 
         val actions = Ui.horizontal(c)
         actions.addView(Ui.button(c, tr("Cuisiner"), Ui.Style.PRIMARY, Icon.Kind.PLAY, height = 60, textSize = 20f) {
-            a.push(CookScreen(a, recipe, 0))
+            a.push(CookScreen(a, shown, 0))
         }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f).apply { rightMargin = Ui.u(10) })
+        val shopButton = Ui.button(c, tr("Courses"), Ui.Style.SECONDARY, height = 60, textSize = 16f) { addToShopping() }
+        shopButton.contentDescription = tr("Ajouter à la liste de courses")
+        if (recipe.ingredients.isNotEmpty()) actions.addView(shopButton, Ui.lp(Ui.WRAP, Ui.WRAP, r = 10))
         favButton = Ui.button(c, "", Ui.Style.SECONDARY, Icon.Kind.STAR, height = 60, textSize = 22f) { toggleFavorite() }
         favButton.contentDescription = tr("Favori")
         actions.addView(favButton)
@@ -114,7 +124,19 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     private fun ingredientsPane(): View {
         val ing = Ui.vertical(c)
         ing.setPadding(Ui.u(22), Ui.u(12), Ui.u(22), Ui.u(18))
-        for (g in recipe.ingredients) {
+        if (shown.servings != recipe.servings) {
+            ing.addView(Ui.text(c, tr("Quantités pour %d personnes (recette d'origine pour %d).", shown.servings, recipe.servings), 15f, Ui.ACCENT, Ui.MEDIUM),
+                Ui.lp(t = 6))
+        }
+        for (w in scaled.warnings) {
+            val box = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+            box.background = Ui.round(Ui.WARN_SOFT, 14f)
+            box.setPadding(Ui.u(12), Ui.u(9), Ui.u(14), Ui.u(9))
+            box.addView(Icon(c, Icon.Kind.WARNING, Ui.WARN), LinearLayout.LayoutParams(Ui.u(18), Ui.u(18)).apply { rightMargin = Ui.u(10) })
+            box.addView(Ui.text(c, w, 14.5f, Ui.TEXT).apply { setLineSpacing(0f, 1.1f) }, LinearLayout.LayoutParams(0, Ui.WRAP, 1f))
+            ing.addView(box, Ui.lp(t = 8))
+        }
+        for (g in shown.ingredients) {
             if (g.title.isNotBlank()) ing.addView(Ui.label(c, g.title, Ui.ACCENT, 12.5f), Ui.lp(t = 14, b = 2))
             for (i in g.items) {
                 val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
@@ -137,7 +159,7 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     private fun stepsPane(): View {
         val steps = Ui.vertical(c)
         steps.setPadding(Ui.u(22), Ui.u(8), Ui.u(22), Ui.u(18))
-        for ((i, s) in recipe.steps.withIndex()) steps.addView(stepRow(i, s), Ui.lp(t = 14))
+        for ((i, s) in shown.steps.withIndex()) steps.addView(stepRow(i, s), Ui.lp(t = 14))
         return Ui.scroll(c, steps)
     }
 
@@ -247,6 +269,15 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
         return row
     }
 
+    /** Ajoute la recette (avec les portions choisies) à la liste de courses. */
+    private fun addToShopping() {
+        val shop = a.app.shopping
+        val already = shop.contains(recipe.id)
+        shop.add(recipe.id, if (shown.servings != recipe.servings) shown.servings else 0)
+        a.toast(if (already) tr("Liste de courses mise à jour")
+            else tr("Ajoutée à la liste de courses (%d recettes)", shop.state.entries.size), Ui.OK)
+    }
+
     private fun toggleFavorite() {
         val now = !a.app.recipes.isFavorite(recipe.id)
         a.app.recipes.setFavorite(recipe.id, now)
@@ -263,7 +294,51 @@ class RecipeScreen(a: MainActivity, private val recipe: Recipe) : Screen(a) {
     }
 
     override fun onKnobPress(): Boolean {
-        a.push(CookScreen(a, recipe, 0))
+        a.push(CookScreen(a, shown, 0))
         return true
+    }
+
+    // ------------------------------------------------------------------ portions
+
+    /** « − 4 pers. + » : recalcule les quantités de la liste et des étapes. */
+    private fun servingsStepper(): View {
+        val row = Ui.horizontal(c, Gravity.CENTER_VERTICAL)
+        row.background = Ui.round(Ui.SURFACE2, 40f)
+        row.setPadding(Ui.u(4), 0, Ui.u(4), 0)
+        fun round(kind: Icon.Kind, desc: String, delta: Int): View {
+            val b = FrameLayout(c)
+            b.background = Ui.pressable(Ui.round(Ui.SURFACE, 18f), 18f)
+            b.addView(Icon(c, kind, Ui.TEXT).apply { strokeWidth = 2.2f }, Ui.flp(Ui.u(16), Ui.u(16), Gravity.CENTER))
+            b.isClickable = true
+            b.contentDescription = desc
+            b.tap { setServings(shown.servings + delta) }
+            return b
+        }
+        row.addView(round(Icon.Kind.MINUS, tr("Moins de personnes"), -1), LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)))
+        val label = Ui.text(c, "", 15f, Ui.TEXT2, Ui.MEDIUM).apply { gravity = Gravity.CENTER }
+        label.setPadding(Ui.u(10), 0, Ui.u(10), 0)
+        servingsText = label
+        row.addView(label)
+        row.addView(round(Icon.Kind.PLUS, tr("Plus de personnes"), 1), LinearLayout.LayoutParams(Ui.u(36), Ui.u(36)))
+        refreshServings()
+        return row
+    }
+
+    private fun setServings(n: Int) {
+        val range = Portions.range(recipe)
+        if (range.isEmpty()) return
+        val v = n.coerceIn(range.first, range.last)
+        if (v == shown.servings) return
+        scaled = Portions.scale(recipe, v)
+        refreshServings()
+        // Les avis (onglet 2) ne dépendent pas des portions : on ne les recharge pas.
+        panes.remove(0)
+        panes.remove(1)
+        showTab(tab)
+    }
+
+    private fun refreshServings() {
+        servingsText?.text = tr("%d pers.", shown.servings)
+        servingsText?.setTextColor(if (shown.servings != recipe.servings) Ui.ACCENT else Ui.TEXT2)
     }
 }
