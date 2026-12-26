@@ -745,5 +745,20 @@
   "Préchauffer d'abord ?": "¿Precalentar primero?",
   "Voulez-vous d'abord préchauffer votre bol ?": "¿Deseas precalentar primero el vaso mezclador?",
   "Oui, préchauffer": "Sí, precalentar",
-  "Non, sans préchauffer": "No, iniciar sin precalentar"
+  "Non, sans préchauffer": "No, iniciar sin precalentar",
+  "Fixe": "Fijo",
+  "Temps": "Tiempo",
+  "Temp.": "Temp.",
+  "Puissance": "Potencia",
+  "Couleur pendant la cuisson": "Color durante la cocción",
+  "Couleur de départ (0 %)": "Color inicial (0 %)",
+  "Couleur de fin (100 %)": "Color final (100 %)",
+  "Aperçu": "Vista previa",
+  "Rouge": "Rojo",
+  "Orange": "Naranja",
+  "Jaune": "Amarillo",
+  "Vert": "Verde",
+  "Cyan": "Cian",
+  "Rose": "Rosa",
+  "Blanc": "Blanco"
 }
