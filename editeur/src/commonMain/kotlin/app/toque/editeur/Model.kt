@@ -143,3 +143,30 @@ data class Link(val url: String)
 
 @Serializable
 data class SaveResult(val recipe: EditorRecipe, val preview: Preview)
+
+@Serializable
+data class SpotifyStatus(
+    val supported: Boolean = false,
+    val loggedIn: Boolean = false,
+    val user: String = "",
+    val clientId: String = "",
+    val redirectUri: String = "http://127.0.0.1:8888/callback",
+)
+
+@Serializable
+data class SpotifyAuthStartRequest(val clientId: String)
+
+@Serializable
+data class SpotifyAuthStartResponse(
+    val authUrl: String,
+    val redirectUri: String,
+    val localIp: String = "",
+)
+
+@Serializable
+data class SpotifyAuthCompleteRequest(val callbackInput: String)
+
+@Serializable
+data class WebSettings(
+    val spotify: SpotifyStatus = SpotifyStatus(),
+)
