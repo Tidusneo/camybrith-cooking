@@ -807,5 +807,19 @@
   "Refroidissement : %s": "Cooldown: %s",
   "moteur %s / %s": "motor %s / %s",
   "Activer le serveur MCP": "Enable MCP server",
-  "Serveur MCP : %s (même clé d'accès)": "MCP server: %s (same access key)"
+  "Serveur MCP : %s (même clé d'accès)": "MCP server: %s (same access key)",
+  "Fixe": "Fixed",
+  "Temp.": "Temp.",
+  "Puissance": "Power",
+  "Couleur pendant la cuisson": "Colour while cooking",
+  "Couleur de départ (0 %)": "Start colour (0%)",
+  "Couleur de fin (100 %)": "End colour (100%)",
+  "Aperçu": "Preview",
+  "Rouge": "Red",
+  "Orange": "Orange",
+  "Jaune": "Yellow",
+  "Vert": "Green",
+  "Cyan": "Cyan",
+  "Rose": "Pink",
+  "Blanc": "White"
 }

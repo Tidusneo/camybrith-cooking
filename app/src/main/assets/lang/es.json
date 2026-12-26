@@ -787,5 +787,19 @@
   "Refroidissement : %s": "Enfriamiento: %s",
   "moteur %s / %s": "motor %s / %s",
   "Activer le serveur MCP": "Activar el servidor MCP",
-  "Serveur MCP : %s (même clé d'accès)": "Servidor MCP: %s (misma clave de acceso)"
+  "Serveur MCP : %s (même clé d'accès)": "Servidor MCP: %s (misma clave de acceso)",
+  "Fixe": "Fijo",
+  "Temp.": "Temp.",
+  "Puissance": "Potencia",
+  "Couleur pendant la cuisson": "Color durante la cocción",
+  "Couleur de départ (0 %)": "Color inicial (0 %)",
+  "Couleur de fin (100 %)": "Color final (100 %)",
+  "Aperçu": "Vista previa",
+  "Rouge": "Rojo",
+  "Orange": "Naranja",
+  "Jaune": "Amarillo",
+  "Vert": "Verde",
+  "Cyan": "Cian",
+  "Rose": "Rosa",
+  "Blanc": "Blanco"
 }
