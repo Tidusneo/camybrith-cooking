@@ -326,6 +326,19 @@ class Prefs(context: Context) {
             p.edit().putInt("guidedStep", v).commit()
         }
 
+    /** Compteur thermique logiciel du pétrissage (durée cumulée et horodatage). */
+    var kneadUsedMs: Long
+        get() = p.getLong("kneadUsedMs", 0L)
+        set(v) {
+            p.edit().putLong("kneadUsedMs", v).commit()
+        }
+
+    var kneadUpdatedMs: Long
+        get() = p.getLong("kneadUpdatedMs", 0L)
+        set(v) {
+            p.edit().putLong("kneadUpdatedMs", v).commit()
+        }
+
     companion object {
         fun isR818Board(): Boolean = try {
             val hw = android.os.Build.HARDWARE.lowercase()

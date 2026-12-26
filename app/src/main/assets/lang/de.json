@@ -745,5 +745,10 @@
   "Compte à rebours : fichier illisible, ignoré.": "Countdown: Datei nicht lesbar, wird ignoriert.",
   "Compte à rebours : il part à %s s de la fin.": "Countdown: startet %s s vor dem Ende.",
   "Recevoir les bêtas": "Beta-Versionen erhalten",
-  "Versions de test, publiées avant les versions publiques. Elles peuvent contenir des erreurs : à réserver aux essais.": "Testversionen, die vor den öffentlichen Versionen erscheinen. Sie können Fehler enthalten: nur zum Testen."
+  "Versions de test, publiées avant les versions publiques. Elles peuvent contenir des erreurs : à réserver aux essais.": "Testversionen, die vor den öffentlichen Versionen erscheinen. Sie können Fehler enthalten: nur zum Testen.",
+  "Refroidissement du moteur": "Motorabkühlung",
+  "Protection thermique du moteur : %s de pétrissage utilisés sur %s.\n\nVous pouvez pétrir jusqu'à %s maintenant, ou patienter %s pour %s.": "Motorschutz: %s von %s Knetzeit verbraucht.\n\nSie können jetzt bis zu %s kneten oder %s warten, um %s zu starten.",
+  "Protection thermique du moteur : limite de %s de pétrissage atteinte.\n\nLaissez le moteur refroidir pendant %s avant de relancer.": "Motorschutz: Knetlimit von %s erreicht.\n\nLassen Sie den Motor %s abkühlen, bevor Sie erneut starten.",
+  "Refroidissement : %s": "Abkühlung: %s",
+  "moteur %s / %s": "Motor %s / %s"
 }
