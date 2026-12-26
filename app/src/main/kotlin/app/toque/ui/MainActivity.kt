@@ -166,6 +166,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        active = this
         app = ToqueApp.of(this)
         if (app.prepare(this)) {
             preparing = true
@@ -381,6 +382,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         if (preparing) { super.onResume(); return }
         super.onResume()
+        active = this
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)
@@ -401,6 +403,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (active === this) active = null
         if (preparing) { super.onDestroy(); return }
         Ui.tapSound = {}
         sounds.release()
@@ -876,6 +879,8 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        @Volatile var active: MainActivity? = null
+
         /** Partie à rouvrir après une reconstruction (langue, thème). */
         private var reopenSection: Section? = null
 

@@ -1,10 +1,17 @@
 package app.toque.recipes
 
 import app.toque.ToqueApp
+import app.toque.core.i18n.I18n
 import app.toque.core.recipes.Cookidoo
+import app.toque.core.recipes.CookidooRegion
 import app.toque.core.recipes.Recipe
+import app.toque.editeur.CookidooLoginRequest
+import app.toque.editeur.CookidooStatus
 import app.toque.editeur.EditorHost
 import app.toque.editeur.RecipeEditorServer
+import app.toque.editeur.RegionOption
+import app.toque.editeur.WebSettings
+import app.toque.ui.MainActivity
 import app.toque.ui.Ui
 import java.io.File
 import java.net.Inet4Address
@@ -82,5 +89,32 @@ object WebEditor {
         }
 
         override fun log(message: String) = app.log.write("editeur", message)
+
+        private fun cookidooStatus(): CookidooStatus = CookidooStatus(
+            supported = true,
+            loggedIn = app.prefs.cookidooLoggedIn,
+            user = app.prefs.cookidooUser.ifBlank { app.prefs.cookidooEmail },
+            email = app.prefs.cookidooEmail,
+            region = app.prefs.cookidooRegion.ifBlank { CookidooRegion.defaultForLanguage(I18n.code).code },
+            regions = CookidooRegion.values().map { RegionOption(it.code, it.label) },
+        )
+
+        private fun refreshRobotRail() {
+            MainActivity.active?.let { act -> act.runOnUiThread { act.refreshRail() } }
+        }
+
+        override fun webSettings(): WebSettings = WebSettings(cookidoo = cookidooStatus())
+
+        override fun cookidooLogin(req: CookidooLoginRequest): CookidooStatus {
+            CookidooSync(app.prefs, app.recipes, app.log).login(req.email, req.password, req.region)
+            refreshRobotRail()
+            return cookidooStatus()
+        }
+
+        override fun cookidooLogout(): CookidooStatus {
+            app.prefs.clearCookidooAuth()
+            refreshRobotRail()
+            return cookidooStatus()
+        }
     }
 }

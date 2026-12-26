@@ -81,6 +81,14 @@ object Api {
 
     suspend fun uploadImage(id: String, jpeg: Blob) { send("PUT", "/api/recipes/" + encodeURIComponent(id) + "/image", jpeg, "image/jpeg") }
 
+    suspend fun settings(): WebSettings = read(send("GET", "/api/settings"), WebSettings.serializer())
+
+    suspend fun cookidooLogin(email: String, password: String, region: String): CookidooStatus =
+        sendJson("POST", "/api/settings/cookidoo/login", CookidooLoginRequest(email, password, region), CookidooLoginRequest.serializer(), CookidooStatus.serializer())
+
+    suspend fun cookidooLogout(): CookidooStatus =
+        read(send("POST", "/api/settings/cookidoo/logout"), CookidooStatus.serializer())
+
     fun imageUrl(id: String, version: Long) = "/api/recipes/" + encodeURIComponent(id) + "/image?v=$version"
 }
 

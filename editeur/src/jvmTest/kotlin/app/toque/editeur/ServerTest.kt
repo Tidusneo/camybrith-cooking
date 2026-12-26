@@ -34,6 +34,17 @@ class ServerTest {
         override fun unpublish(recipeId: String) { removed += recipeId }
         override fun font(name: String): ByteArray? = null
         override fun log(message: String) {}
+
+        var ckState = CookidooStatus(supported = true, region = "pl", regions = listOf(RegionOption("pl", "Polska")))
+        override fun webSettings(): WebSettings = WebSettings(ckState)
+        override fun cookidooLogin(req: CookidooLoginRequest): CookidooStatus {
+            ckState = ckState.copy(loggedIn = true, user = "Chef", email = req.email, region = req.region)
+            return ckState
+        }
+        override fun cookidooLogout(): CookidooStatus {
+            ckState = ckState.copy(loggedIn = false, user = "")
+            return ckState
+        }
     }
 
     private fun json(r: EditorRecipe) = EditorJson.encodeToString(EditorRecipe.serializer(), r)
@@ -137,5 +148,33 @@ class ServerTest {
         assertEquals("x", cookie("toque_code=\"x\"", "toque_code"))
         assertEquals(null, cookie("toque_codex=1; junk", "toque_code"))
         assertEquals(null, cookie(null, "toque_code"))
+    }
+
+    @Test fun settingsRoutesManageCookidooAuth() {
+        val host = FakeHost()
+        val store = RecipeStore(host.dataDir).apply { load() }
+        testApplication {
+            application { editorModule(store, host) }
+            assertEquals(HttpStatusCode.Unauthorized, client.get("/api/settings").status)
+            assertEquals(HttpStatusCode.BadRequest, client.post("/api/settings/cookidoo/login") {
+                header("X-Code", "ABCDEFGH")
+                contentType(ContentType.Application.Json)
+                setBody(EditorJson.encodeToString(CookidooLoginRequest.serializer(), CookidooLoginRequest("", "", "pl")))
+            }.status)
+
+            val okCk = client.post("/api/settings/cookidoo/login") {
+                header("X-Code", "ABCDEFGH")
+                contentType(ContentType.Application.Json)
+                setBody(EditorJson.encodeToString(CookidooLoginRequest.serializer(), CookidooLoginRequest("chef@example.com", "pw", "pl")))
+            }
+            assertEquals(HttpStatusCode.OK, okCk.status)
+            val ckStatus = EditorJson.decodeFromString(CookidooStatus.serializer(), okCk.bodyAsText())
+            assertTrue(ckStatus.loggedIn)
+            assertEquals("Chef", ckStatus.user)
+
+            val ckOut = client.post("/api/settings/cookidoo/logout") { header("X-Code", "ABCDEFGH") }
+            assertEquals(HttpStatusCode.OK, ckOut.status)
+            assertTrue(!EditorJson.decodeFromString(CookidooStatus.serializer(), ckOut.bodyAsText()).loggedIn)
+        }
     }
 }
