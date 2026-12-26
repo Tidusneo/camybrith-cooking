@@ -7,6 +7,9 @@ import app.toque.core.i18n.I18n
 import app.toque.core.i18n.tr
 import app.toque.core.i18n.trKey
 import app.toque.core.machine.RobotModel
+import app.toque.core.ring.KnobGradient
+import app.toque.core.ring.KnobMode
+import app.toque.core.ring.KnobSwatch
 
 /**
  * Réglages persistants, lisibles par les deux processus (interface et machine).
@@ -131,9 +134,9 @@ class Prefs(context: Context) {
         }
 
     /**
-     * Mise en veille de l'écran, en minutes sans toucher l'écran ni la molette (0 : jamais). Le robot
-     * n'a pas de bouton pour rallumer un écran éteint par Android : c'est l'appli qui le met au noir,
-     * rétroéclairage au minimum, et un appui ou un tour de molette le rallume.
+     * Mise en veille de l'écran, en minutes sans activité (0 : jamais). Sur robot rooté, le
+     * rétroéclairage est coupé complètement via la veille Android (repli sur écran noir logiciel
+     * sinon). La molette ou un événement de la base (couvercle, balance, cuisson) réveille le robot.
      */
     var screenSleepMin: Int
         get() = p.getInt("screenSleepMin", 5)
@@ -190,6 +193,34 @@ class Prefs(context: Context) {
             p.edit().putString("knobStandby", v).commit()
         }
 
+    /** Mode d'affichage de l'anneau pendant la cuisson : fixed, time, speed, temp ou power. */
+    var knobMode: String
+        get() = p.getString("knobMode", KnobMode.FIXED.key) ?: KnobMode.FIXED.key
+        set(v) { p.edit().putString("knobMode", v).commit() }
+
+    /** Couleur seuil de départ (0 %) du dégradé de la molette. */
+    var knobColorStart: String
+        get() = p.getString("knobColorStart", KnobSwatch.ORANGE.key) ?: KnobSwatch.ORANGE.key
+        set(v) { p.edit().putString("knobColorStart", v).commit() }
+
+    /** Couleur seuil de fin (100 %) du dégradé de la molette. */
+    var knobColorEnd: String
+        get() = p.getString("knobColorEnd", KnobSwatch.GREEN.key) ?: KnobSwatch.GREEN.key
+        set(v) { p.edit().putString("knobColorEnd", v).commit() }
+
+    fun knobGradient(): KnobGradient = KnobGradient(
+        mode = KnobMode.of(knobMode),
+        start = KnobSwatch.of(knobColorStart, KnobSwatch.ORANGE),
+        end = KnobSwatch.of(knobColorEnd, KnobSwatch.GREEN),
+    )
+
+    /** Indiquer l'avancement d'une pesée avec cible sur l'anneau de la molette. */
+    var knobWeigh: Boolean
+        get() = p.getBoolean("knobWeigh", false)
+        set(v) {
+            p.edit().putBoolean("knobWeigh", v).commit()
+        }
+
     /** Petit son à chaque appui sur un bouton (si les sons sont activés). */
     var keySound: Boolean
         get() = p.getBoolean("keySound", true)
@@ -222,6 +253,13 @@ class Prefs(context: Context) {
         get() = p.getBoolean("editorEnabled", false)
         set(v) {
             p.edit().putBoolean("editorEnabled", v).commit()
+        }
+
+    /** Serveur MCP (/mcp, même clé d'accès que l'éditeur web) : désactivé par défaut. */
+    var mcpEnabled: Boolean
+        get() = p.getBoolean("mcpEnabled", false)
+        set(v) {
+            p.edit().putBoolean("mcpEnabled", v).commit()
         }
 
     /** Clé à saisir dans la page de l'éditeur (ou portée par le QR code) ; tirée au hasard à la première lecture. */
@@ -326,7 +364,52 @@ class Prefs(context: Context) {
             p.edit().putInt("guidedStep", v).commit()
         }
 
+    /** Clés des programmes favoris affichés sur l'écran principal Programmes (3 au plus). */
+    var favoritePrograms: List<String>
+        get() {
+            val raw = p.getString("favoritePrograms", null)
+            return if (raw == null) DEFAULT_FAVORITE_PROGRAMS
+            else raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_FAVORITE_PROGRAMS)
+        }
+        set(v) {
+            val clean = v.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_FAVORITE_PROGRAMS)
+            p.edit().putString("favoritePrograms", clean.joinToString(",")).commit()
+        }
+
+    /** Clés des derniers programmes lancés (du plus récent au plus ancien). */
+    var recentPrograms: List<String>
+        get() {
+            val raw = p.getString("recentPrograms", "") ?: ""
+            return raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_RECENT_PROGRAMS)
+        }
+        set(v) {
+            val clean = v.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_RECENT_PROGRAMS)
+            p.edit().putString("recentPrograms", clean.joinToString(",")).commit()
+        }
+
+    fun recordRecentProgram(key: String) {
+        if (key.isBlank()) return
+        recentPrograms = (listOf(key) + recentPrograms.filter { it != key }).take(MAX_RECENT_PROGRAMS)
+    }
+
+    /** Compteur thermique logiciel du pétrissage (durée cumulée et horodatage). */
+    var kneadUsedMs: Long
+        get() = p.getLong("kneadUsedMs", 0L)
+        set(v) {
+            p.edit().putLong("kneadUsedMs", v).commit()
+        }
+
+    var kneadUpdatedMs: Long
+        get() = p.getLong("kneadUpdatedMs", 0L)
+        set(v) {
+            p.edit().putLong("kneadUpdatedMs", v).commit()
+        }
+
     companion object {
+        const val MAX_FAVORITE_PROGRAMS = 3
+        const val MAX_RECENT_PROGRAMS = 12
+        val DEFAULT_FAVORITE_PROGRAMS = listOf("knead", "steam", "toast")
+
         fun isR818Board(): Boolean = try {
             val hw = android.os.Build.HARDWARE.lowercase()
             val platform = try {

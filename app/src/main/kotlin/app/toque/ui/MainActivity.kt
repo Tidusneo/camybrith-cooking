@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -26,13 +27,16 @@ import app.toque.core.machine.EndCue
 import app.toque.core.machine.EventType
 import app.toque.core.machine.JobKind
 import app.toque.core.machine.JobSpec
+import app.toque.core.machine.KneadGuard
 import app.toque.core.machine.MachineEvent
 import app.toque.core.machine.PauseReason
 import app.toque.core.machine.Programs
 import app.toque.core.machine.SafetyPolicy
 import app.toque.core.machine.Snapshot
 import app.toque.core.machine.Verdict
+import app.toque.core.recipes.Recipe
 import app.toque.core.ring.RingColour
+import app.toque.core.ring.RingTarget
 import app.toque.recipes.LidlSync
 import app.toque.recipes.SyncService
 import app.toque.update.Updater
@@ -40,12 +44,15 @@ import app.toque.ui.screens.CookScreen
 import app.toque.ui.screens.HomeScreen
 import app.toque.ui.screens.ManualScreen
 import app.toque.ui.screens.ProgramsScreen
+import app.toque.ui.screens.RecipeScreen
 import app.toque.ui.screens.RecipesScreen
 import app.toque.ui.screens.ScaleScreen
 import app.toque.ui.screens.SettingsScreen
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Écran d'accueil du robot (lanceur) : une seule activité, des écrans empilés. */
 class MainActivity : Activity() {
@@ -63,11 +70,18 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
 
     // ------------------------------------------------------------------ veille de l'écran
+    /** Hooks d'alimentation de l'écran (remplaçables dans les tests Robolectric). */
+    var requestDeviceSleep: () -> Unit = { ScreenPower.sleep() }
+    var requestDeviceWake: () -> Unit = { ScreenPower.wake() }
+    var isDeviceInteractive: () -> Boolean = { ScreenPower.isInteractive(this) }
     private lateinit var sleepView: View
-    private var lastActivityMs = System.currentTimeMillis()
-    private var sleeping = false
+    private var lastActivityUptime = SystemClock.elapsedRealtime()
+    var sleeping: Boolean = false
+        private set
     /** Le geste qui réveille l'écran ne doit pas aussi appuyer sur un bouton. */
     private var swallowGesture = false
+    /** Court délai après un réveil pour éviter que le tour/clic de molette qui réveille n'agisse. */
+    private var wokeAtUptime = -1_000L
     private var lastWeightG = Int.MIN_VALUE
     /** Poids en attente de confirmation : un changement ne réveille qu'après deux lectures d'accord. */
     private var pendingWeightG = Int.MIN_VALUE
@@ -78,49 +92,89 @@ class MainActivity : Activity() {
     private var cuePlayed = false
     private val sleepCheck = object : Runnable {
         override fun run() {
-            val min = prefs.screenSleepMin
-            val s = snapshot
-            val keepAwake = s.busy || s.faultCode.isNotEmpty() || s.turboActive
-            if (keepAwake) lastActivityMs = System.currentTimeMillis()
-            if (!sleeping && min > 0 && System.currentTimeMillis() - lastActivityMs >= min * 60_000L) sleepScreen()
+            checkSleep()
             main.postDelayed(this, 10_000)
         }
     }
 
-    private fun noteActivity() {
-        lastActivityMs = System.currentTimeMillis()
+    /** Coupe l'écran après l'inactivité choisie ; jamais pendant un programme ou une alerte. */
+    fun checkSleep() {
+        val min = prefs.screenSleepMin
+        val s = snapshot
+        val keepAwake = s.busy || s.faultCode.isNotEmpty() || s.turboActive
+        if (keepAwake) lastActivityUptime = SystemClock.elapsedRealtime()
+        if (!sleeping && min > 0 && SystemClock.elapsedRealtime() - lastActivityUptime >= min * 60_000L) sleepScreen()
     }
 
-    private fun sleepScreen() {
+    private fun noteActivity() {
+        lastActivityUptime = SystemClock.elapsedRealtime()
+    }
+
+    fun sleepScreen() {
         if (sleeping) return
         sleeping = true
+        main.removeCallbacks(endKnobPreview)
+        knobPreview = null
+        knobPreviewUntilMs = 0L
         app.log.write("veille", "écran éteint après ${prefs.screenSleepMin} min")
         sleepView.visibility = View.VISIBLE
         sleepView.bringToFront()
-        window.attributes = window.attributes.apply { screenBrightness = 0f }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.attributes = window.attributes.apply { screenBrightness = 0.01f }
         when (prefs.knobStandby) {
             "veilleuse" -> KnobLight.start(KnobLight.NIGHT_LEVEL)
             "eteint" -> KnobLight.start(0)
         }
+        requestDeviceSleep()
     }
 
     /** Dernière raison qui a empêché ou interrompu la veille, notée au journal une fois par minute. */
-    private var lastWakeLog = 0L
+    private var lastWakeLogUptime = -60_000L
 
     fun wakeScreen(why: String = "toucher") {
         noteActivity()
-        val now = System.currentTimeMillis()
-        if (sleeping || now - lastWakeLog > 60_000) {
-            lastWakeLog = now
-            app.log.write("veille", if (sleeping) "réveil : $why" else "activité : $why")
+        val now = SystemClock.elapsedRealtime()
+        val screenOff = !isDeviceInteractive()
+        if (sleeping || screenOff || now - lastWakeLogUptime > 60_000L) {
+            lastWakeLogUptime = now
+            app.log.write("veille", if (sleeping || screenOff) "réveil : $why" else "activité : $why")
         }
-        if (!sleeping) return
+        if (!sleeping && !screenOff) return
         sleeping = false
+        wokeAtUptime = now
         sleepView.visibility = View.GONE
         KnobLight.stop()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply {
             screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
+        if (screenOff) requestDeviceWake()
+    }
+
+    private var knobPreview: RingTarget? = null
+    private var knobPreviewUntilMs = 0L
+    private val endKnobPreview = Runnable {
+        knobPreview = null
+        knobPreviewUntilMs = 0L
+        if (!sleeping) refreshKnob()
+    }
+
+    /** Aperçu temporaire d'une couleur sur l'anneau de la molette (réglages). */
+    fun previewKnob(target: RingTarget, durationMs: Long = 2_500L) {
+        if (!prefs.knobColours || sleeping) return
+        knobPreview = target
+        knobPreviewUntilMs = SystemClock.elapsedRealtime() + durationMs
+        main.removeCallbacks(endKnobPreview)
+        main.postDelayed(endKnobPreview, durationMs)
+        KnobLight.show(target)
+    }
+
+    fun clearKnobPreview() {
+        if (knobPreview == null) return
+        main.removeCallbacks(endKnobPreview)
+        knobPreview = null
+        knobPreviewUntilMs = 0L
+        if (!sleeping) refreshKnob()
     }
 
     /**
@@ -129,8 +183,22 @@ class MainActivity : Activity() {
      * dans les réglages : l'anneau reprend son état d'origine.
      */
     fun refreshKnob(s: Snapshot = snapshot) {
-        if (!prefs.knobColours) { KnobLight.show(null); return }
-        KnobLight.show(RingColour.of(s, current?.cookWaiting == true))
+        if (!prefs.knobColours) {
+            main.removeCallbacks(endKnobPreview)
+            knobPreview = null
+            knobPreviewUntilMs = 0L
+            KnobLight.show(null)
+            return
+        }
+        val preview = knobPreview
+        if (preview != null && SystemClock.elapsedRealtime() < knobPreviewUntilMs) {
+            KnobLight.show(preview)
+            return
+        }
+        knobPreview = null
+        knobPreviewUntilMs = 0L
+        val weigh = if (prefs.knobWeigh) current?.weighState else null
+        KnobLight.show(RingColour.targetOf(s, current?.cookWaiting == true, prefs.knobGradient(), weigh))
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -170,6 +238,7 @@ class MainActivity : Activity() {
             preparing = true
             return
         }
+        active = this
         val dm = resources.displayMetrics
         Ui.init(dm.widthPixels, dm.heightPixels)
         Ui.loadFonts(this)
@@ -214,6 +283,7 @@ class MainActivity : Activity() {
         }, 4_000)
 
         KnobLight.log = { m -> app.log.write("molette", m) }
+        ScreenPower.log = { m -> app.log.write("veille", m) }
         sounds = Sounds(this, app.log)
         sounds.load()
         Ui.tapSound = { if (prefs.sound && prefs.keySound) sounds.play(Sounds.Kind.TAP) }
@@ -312,14 +382,15 @@ class MainActivity : Activity() {
     override fun onStart() {
         if (preparing) { super.onStart(); return }
         super.onStart()
-        unsubscribe = app.machine.onSnapshot { s -> dispatchSnapshot(s) }
-        unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
+        if (unsubscribe == null) unsubscribe = app.machine.onSnapshot { s -> dispatchSnapshot(s) }
+        if (unsubscribeEvents == null) unsubscribeEvents = app.machine.onEvent { e -> onMachineEvent(e) }
+        if (sleeping && isDeviceInteractive()) wakeScreen("écran rallumé")
         main.removeCallbacks(themeCheck)
         main.postDelayed(themeCheck, 30_000)
         noteActivity()
         main.removeCallbacks(sleepCheck)
         main.postDelayed(sleepCheck, 10_000)
-        refreshKnob()
+        if (!sleeping) refreshKnob()
     }
 
     private fun dispatchSnapshot(s: Snapshot) {
@@ -354,10 +425,11 @@ class MainActivity : Activity() {
             lid -> wakeScreen("couvercle")
             weighing -> wakeScreen("balance")
         }
-        refreshKnob(s)
+        app.kneadGuard.onSnapshot(s, System.currentTimeMillis())
         topBar.update(s)
         machineBar.update(s)
         stack.lastOrNull()?.onSnapshot(s)
+        refreshKnob(s)
         countdown(s)
     }
 
@@ -380,6 +452,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         if (preparing) { super.onResume(); return }
         super.onResume()
+        active = this
         immersive()
         prefs.returnBubble = false
         ReturnBubble.stop(this)
@@ -389,18 +462,30 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         if (preparing) { super.onStop(); return }
-        unsubscribe?.invoke()
-        unsubscribeEvents?.invoke()
         main.removeCallbacks(themeCheck)
         main.removeCallbacks(sleepCheck)
+        if (sleeping && !isDeviceInteractive()) {
+            // L'écran vient de s'éteindre matériellement : on garde l'écoute de la base
+            // (couvercle, balance, cuisson, MCP) et la veilleuse de la molette actives.
+            super.onStop()
+            return
+        }
+        unsubscribe?.invoke(); unsubscribe = null
+        unsubscribeEvents?.invoke(); unsubscribeEvents = null
         // Une recréation (thème, langue) n'est pas un vrai passage en arrière-plan : pas de réveil (issue #20).
         if (!isChangingConfigurations) wakeScreen("appli en arrière-plan")
+        main.removeCallbacks(endKnobPreview)
+        knobPreview = null
+        knobPreviewUntilMs = 0L
         KnobLight.release()
         super.onStop()
     }
 
     override fun onDestroy() {
+        if (active === this) active = null
         if (preparing) { super.onDestroy(); return }
+        unsubscribe?.invoke(); unsubscribe = null
+        unsubscribeEvents?.invoke(); unsubscribeEvents = null
         Ui.tapSound = {}
         sounds.release()
         super.onDestroy()
@@ -489,6 +574,7 @@ class MainActivity : Activity() {
         s.onShow()
         s.onSnapshot(snapshot)
         app.cooking = stack.filterIsInstance<CookScreen>().lastOrNull()?.let { it.recipe to it.index }
+        if (!sleeping) refreshKnob()
     }
 
     fun refreshTitle() {
@@ -512,6 +598,7 @@ class MainActivity : Activity() {
             if (event.action == KeyEvent.ACTION_DOWN) wakeScreen("molette")
             return true
         }
+        if (SystemClock.elapsedRealtime() - wokeAtUptime < 350L) return true
         noteActivity()
         knobListener?.let { l ->
             if (event.action == KeyEvent.ACTION_DOWN) l(event)
@@ -733,6 +820,33 @@ class MainActivity : Activity() {
      * Monsieur Cuisine Smart) ; si le contenu est chaud, demande la confirmation de mixage.
      */
     fun startJob(spec: JobSpec, onHotConfirmed: () -> Unit = {}, done: (Verdict) -> Unit = {}) {
+        if (spec.kind == JobKind.KNEAD) {
+            val res = app.kneadGuard.checkStart(spec.totalMs, System.currentTimeMillis())
+            if (!res.allowed) {
+                app.log.write("securite", "pétrissage refusé : ${res.usedMs / 1000}s/${KneadGuard.MAX_KNEAD_MS / 1000}s, attente ${res.waitMs / 1000}s")
+                val msg = if (res.availableMs >= 30_000L) {
+                    tr(
+                        "Protection thermique du moteur : %s de pétrissage utilisés sur %s.\n\n" +
+                            "Vous pouvez pétrir jusqu'à %s maintenant, ou patienter %s pour %s.",
+                        SafetyPolicy.formatDuration(res.usedMs),
+                        SafetyPolicy.formatDuration(KneadGuard.MAX_KNEAD_MS),
+                        SafetyPolicy.formatDuration(res.availableMs),
+                        SafetyPolicy.formatDuration(res.waitMs),
+                        SafetyPolicy.formatDuration(spec.totalMs),
+                    )
+                } else {
+                    tr(
+                        "Protection thermique du moteur : limite de %s de pétrissage atteinte.\n\n" +
+                            "Laissez le moteur refroidir pendant %s avant de relancer.",
+                        SafetyPolicy.formatDuration(KneadGuard.MAX_KNEAD_MS),
+                        SafetyPolicy.formatDuration(res.waitMs),
+                    )
+                }
+                infoDialog(tr("Refroidissement du moteur"), msg, icon = Icon.Kind.KNEAD)
+                done(Verdict.refuse("knead_cooldown", msg))
+                return
+            }
+        }
         if (spec.kind == JobKind.STEAM && spec.smartProgram.isEmpty() && !spec.preheat) {
             askSteamPreheat(spec, onHotConfirmed, done)
             return
@@ -867,7 +981,34 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    fun openRecipeFromRemote(recipe: Recipe): Pair<Boolean, String> {
+        var result = false to "Timed out waiting for UI"
+        val latch = CountDownLatch(1)
+        runOnUiThread {
+            result = try {
+                when {
+                    preparing || isFinishing || isDestroyed -> false to "UI is not ready"
+                    snapshot.busy || snapshot.turboActive || stack.lastOrNull() is CookScreen ->
+                        false to "Robot is currently cooking or paused"
+                    else -> {
+                        wakeScreen("mcp")
+                        push(RecipeScreen(this, recipe))
+                        true to "Opened '${recipe.title}' on robot screen"
+                    }
+                }
+            } catch (e: Throwable) {
+                false to (e.message ?: e.javaClass.simpleName)
+            }
+            latch.countDown()
+        }
+        latch.await(3, TimeUnit.SECONDS)
+        return result
+    }
+
     companion object {
+        @Volatile var active: MainActivity? = null
+            private set
+
         /** Partie à rouvrir après une reconstruction (langue, thème). */
         private var reopenSection: Section? = null
 
