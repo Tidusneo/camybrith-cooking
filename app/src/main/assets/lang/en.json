@@ -818,5 +818,6 @@
   "Affichage du lecteur": "Player layout",
   "Position du lecteur": "Player side",
   "À gauche": "Left",
-  "À droite": "Right"
+  "À droite": "Right",
+  "En attente du réseau…": "Waiting for network…"
 }
