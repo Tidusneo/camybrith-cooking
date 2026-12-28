@@ -12,7 +12,7 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
     enum class Kind {
         BACK, SEARCH, PLAY, PAUSE, STOP, THERMO, SPEED, CLOCK, REVERSE, SCALE, BOOK, STAR, STAR_FILLED,
         SETTINGS, PLUS, MINUS, CHECK, CLOSE, KNEAD, STEAM, FLAME, BOLT, SYNC, LID, WARNING, HOME, WHISK,
-        CHEVRON, LINK, INFO, POT, TIMER, GRID, SLIDERS, HAT, FORWARD, BLADE, PLATE, DROP, CHEVRON_DOWN, FRIDGE,
+        CHEVRON, LINK, INFO, POT, TIMER, GRID, SLIDERS, HAT, FORWARD, BLADE, PLATE, DROP, CHEVRON_DOWN, FRIDGE, SPOTIFY, LAYOUT_SPLIT, LAYOUT_STACK,
     }
 
     /** Épaisseur du trait, en unités de la grille 24 × 24. */
@@ -184,6 +184,23 @@ class Icon(context: Context, var kind: Kind, color: Int) : View(context) {
                 canvas.drawLine(9f, 5.5f, 9f, 6.8f, stroke); canvas.drawLine(9f, 12.8f, 9f, 16f, stroke)
             }
             Kind.CHEVRON_DOWN -> { p.moveTo(5f, 9f); p.lineTo(12f, 16f); p.lineTo(19f, 9f); canvas.drawPath(p, stroke) }
+            Kind.SPOTIFY -> {
+                canvas.drawCircle(12f, 12f, 9.5f, stroke)
+                stroke.strokeWidth = strokeWidth * 0.92f
+                p.moveTo(6.4f, 9.0f); p.quadTo(12.2f, 6.8f, 17.7f, 10.1f); canvas.drawPath(p, stroke)
+                stroke.strokeWidth = strokeWidth * 0.84f
+                p.reset(); p.moveTo(7.4f, 12.3f); p.quadTo(12.2f, 10.4f, 16.8f, 13.3f); canvas.drawPath(p, stroke)
+                stroke.strokeWidth = strokeWidth * 0.76f
+                p.reset(); p.moveTo(8.5f, 15.5f); p.quadTo(12.1f, 13.9f, 15.7f, 16.3f); canvas.drawPath(p, stroke)
+            }
+            Kind.LAYOUT_SPLIT -> {
+                rect.set(3f, 4.5f, 10.5f, 19.5f); canvas.drawRoundRect(rect, 2f, 2f, stroke)
+                rect.set(13.5f, 4.5f, 21f, 19.5f); canvas.drawRoundRect(rect, 2f, 2f, stroke)
+            }
+            Kind.LAYOUT_STACK -> {
+                rect.set(3.5f, 4f, 20.5f, 10.5f); canvas.drawRoundRect(rect, 2f, 2f, stroke)
+                rect.set(3.5f, 13.5f, 20.5f, 20f); canvas.drawRoundRect(rect, 2f, 2f, stroke)
+            }
             Kind.POT -> {
                 rect.set(4f, 9f, 20f, 20f); canvas.drawRoundRect(rect, 3f, 3f, stroke)
                 canvas.drawLine(2f, 11f, 4f, 11f, stroke); canvas.drawLine(20f, 11f, 22f, 11f, stroke)

@@ -53,6 +53,12 @@ interface EditorHost {
     /** Police de l'appli (« Poppins-Bold.ttf »…), null si absente. */
     fun font(name: String): ByteArray?
     fun log(message: String)
+
+    // --- Optional extensions used by the /api/settings routes ---
+    fun webSettings(): WebSettings = WebSettings()
+    fun spotifyBeginAuth(clientId: String): SpotifyAuthStartResponse = throw IllegalStateException("unsupported")
+    fun spotifyCompleteAuth(callbackInput: String): SpotifyStatus = throw IllegalStateException("unsupported")
+    fun spotifyLogout(): SpotifyStatus = SpotifyStatus()
 }
 
 /**
@@ -450,6 +456,41 @@ internal fun Application.editorModule(store: RecipeStore, host: EditorHost) {
                 val r = call.receive<EditorRecipe>()
                 // Un brouillon sans titre se prévisualise quand même (l'importeur exige un nom).
                 call.respond(Conversion.preview(Conversion.recipe(draftEntry(r.copy(title = r.title.ifBlank { "?" })))))
+            }
+            get("settings") {
+                if (!authorized(call)) return@get call.respond(HttpStatusCode.Unauthorized)
+                call.respond(host.webSettings())
+            }
+            post("settings/spotify/auth") {
+                if (!authorized(call)) return@post call.respond(HttpStatusCode.Unauthorized)
+                val req = call.receive<SpotifyAuthStartRequest>()
+                if (req.clientId.isBlank()) {
+                    return@post call.respond(HttpStatusCode.BadRequest, tr("Saisissez votre Client ID Spotify"))
+                }
+                try {
+                    val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { host.spotifyBeginAuth(req.clientId) }
+                    call.respond(res)
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, e.message ?: tr("Erreur Spotify"))
+                }
+            }
+            post("settings/spotify/complete") {
+                if (!authorized(call)) return@post call.respond(HttpStatusCode.Unauthorized)
+                val req = call.receive<SpotifyAuthCompleteRequest>()
+                if (req.callbackInput.isBlank()) {
+                    return@post call.respond(HttpStatusCode.BadRequest, tr("Code de connexion Spotify invalide"))
+                }
+                try {
+                    val status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { host.spotifyCompleteAuth(req.callbackInput) }
+                    call.respond(status)
+                } catch (e: Exception) {
+                    call.respond(HttpStatusCode.BadRequest, e.message ?: tr("Erreur Spotify"))
+                }
+            }
+            post("settings/spotify/logout") {
+                if (!authorized(call)) return@post call.respond(HttpStatusCode.Unauthorized)
+                val status = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { host.spotifyLogout() }
+                call.respond(status)
             }
         }
     }
