@@ -547,6 +547,8 @@
   "Sans cuisson en cours, l'écran s'éteint après ce délai. Touchez l'écran ou tournez la molette pour le rallumer.": "When nothing is cooking, the screen goes dark after this delay. Touch the screen or turn the knob to wake it up.",
   "Couleurs sur la molette": "Colours on the knob",
   "Rouge : un problème. Orange : en pause. Vert : à vous de jouer. Cyan : en cours.": "Red: a problem. Orange: paused. Green: your turn. Cyan: running.",
+  "Éteindre complètement l'écran": "Turn the screen fully off",
+  "Pendant la veille, le rétroéclairage s'éteint au lieu de rester au minimum. Toucher l'écran ou tourner la molette le rallume.": "During screen sleep, the backlight turns off instead of staying at its minimum. Touch the screen or turn the knob to light it again.",
   "Molette pendant la veille": "Knob during screen sleep",
   "Normale": "Normal",
   "Veilleuse": "Night light",

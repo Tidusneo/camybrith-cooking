@@ -190,6 +190,13 @@ class Prefs(context: Context) {
             p.edit().putString("knobStandby", v).commit()
         }
 
+    /** Pendant la veille de l'écran, rétroéclairage éteint (root) au lieu du minimum d'Android. */
+    var backlightOff: Boolean
+        get() = p.getBoolean("backlightOff", true)
+        set(v) {
+            p.edit().putBoolean("backlightOff", v).commit()
+        }
+
     /** Petit son à chaque appui sur un bouton (si les sons sont activés). */
     var keySound: Boolean
         get() = p.getBoolean("keySound", true)

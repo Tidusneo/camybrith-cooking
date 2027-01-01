@@ -107,6 +107,9 @@ class SettingsScreen(a: MainActivity) : Screen(a) {
             sleepNow, 44) { i -> a.prefs.screenSleepMin = sleepChoices[i] }, Ui.lp(Ui.WRAP, Ui.WRAP))
         display.addView(Ui.text(c, tr("Sans cuisson en cours, l'écran s'éteint après ce délai. Touchez l'écran ou tournez la molette pour le rallumer."),
             15f, Ui.TEXT3).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 10))
+        display.addView(toggle(tr("Éteindre complètement l'écran"), a.prefs.backlightOff) { a.prefs.backlightOff = it }, Ui.lp(t = 14))
+        display.addView(Ui.text(c, tr("Pendant la veille, le rétroéclairage s'éteint au lieu de rester au minimum. Toucher l'écran ou tourner la molette le rallume."),
+            15f, Ui.TEXT3).apply { setLineSpacing(0f, 1.15f) }, Ui.lp(t = 8))
         // Anneau de la molette
         display.addView(Ui.label(c, tr("Molette"), Ui.TEXT2, 12f), Ui.lp(t = 24, b = 4))
         display.addView(toggle(tr("Couleurs sur la molette"), a.prefs.knobColours) {

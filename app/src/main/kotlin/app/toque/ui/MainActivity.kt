@@ -98,6 +98,7 @@ class MainActivity : Activity() {
         sleepView.visibility = View.VISIBLE
         sleepView.bringToFront()
         window.attributes = window.attributes.apply { screenBrightness = 0f }
+        if (prefs.backlightOff) Backlight.off()
         when (prefs.knobStandby) {
             "veilleuse" -> KnobLight.start(KnobLight.NIGHT_LEVEL)
             "eteint" -> KnobLight.start(0)
@@ -121,6 +122,12 @@ class MainActivity : Activity() {
         window.attributes = window.attributes.apply {
             screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }
+        val level = try {
+            android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS)
+        } catch (_: Exception) {
+            102
+        }
+        Backlight.on(level)
     }
 
     /**
@@ -214,6 +221,7 @@ class MainActivity : Activity() {
         }, 4_000)
 
         KnobLight.log = { m -> app.log.write("molette", m) }
+        Backlight.log = { m -> app.log.write("veille", m) }
         sounds = Sounds(this, app.log)
         sounds.load()
         Ui.tapSound = { if (prefs.sound && prefs.keySound) sounds.play(Sounds.Kind.TAP) }
